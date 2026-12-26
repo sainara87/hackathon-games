@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gladiator and the Dragon</title>
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #04101c; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .5s; }
+iframe.on { opacity: 1; }
+</style>
+</head>
+<body>
+<script>
+// The main game: plays the four levels one after another, each from its own folder.
+// Each level sends a message when it is finished. Add #2, #3 or #4 to the address to start at that level.
+const LEVELS = [
+  { title: 'Level 1: Find the sword', page: 'mystical-forest/index.html#joined&items=&coins=0', done: m => m.source === 'magic-academy' && m.type === 'complete' && m.won },
+  { title: 'Level 2: Gladiator and the Dragon', page: 'gladiator-game/index.html?autostart=1&joined=1', done: m => m.type === 'gladiator:continue' },
+  { title: 'Level 3: Dragon jail escape', page: 'dragon-jail-escape/index.html?joined=1', done: m => m.type === 'academy:done' && m.completed },
+  { title: 'Level 4: Final level', page: 'gladiator-maze/index.html?joined=1', done: m => m.type === 'maze:again' } // Play again goes back to level 1
+];
+let now = 0, frame;
+const tellFull = () => frame.contentWindow.postMessage({ type: 'academy:full-now', on: !!document.fullscreenElement }, '*');
+function play(n) {
+  now = n % LEVELS.length; document.title = LEVELS[now].title;
+  const old = frame, f = frame = document.createElement('iframe');
+  f.title = LEVELS[now].title; f.allow = 'autoplay; fullscreen'; f.src = LEVELS[now].page;
+  f.onload = () => { f.classList.add('on'); tellFull(); f.focus(); };
+  if (old) { old.classList.remove('on'); setTimeout(() => { old.remove(); document.body.append(f); }, 500); } else document.body.append(f);
+}
+addEventListener('message', e => {
+  const m = e.data; if (!frame || e.source !== frame.contentWindow || !m || typeof m !== 'object') return;
+  if (m.type === 'academy:full') (m.on ? document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : document.fullscreenElement && document.exitFullscreen())?.catch?.(() => {});
+  else if (LEVELS[now].done(m)) play(now + 1);
+});
+document.addEventListener('fullscreenchange', tellFull);
+addEventListener('focus', () => frame.focus()); // so that the keys always reach the game
+play(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+</script>
+</body>
+</html>

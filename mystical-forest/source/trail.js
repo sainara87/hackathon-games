@@ -6,10 +6,10 @@ G.lavender = join([[0, 0, 1], [.13, .06, .8], [-.11, .09, .86], [.03, -.13, .72]
 function healthBar(name, full, color) {
   const c = document.createElement("canvas"), g = c.getContext("2d"), tex = new T.CanvasTexture(c); c.width = 512; c.height = 128; tex.colorSpace = T.SRGBColorSpace;
   const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(2.4, .6, 1); s.renderOrder = 5;
-  s.show = hp => { // One block for each hit that is left
-    g.clearRect(0, 0, 512, 128); g.font = "bold 44px system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 9; g.strokeStyle = "#030816"; g.lineJoin = "round"; g.strokeText(name, 256, 44); g.fillStyle = "#FFFFFF"; g.fillText(name, 256, 44);
-    g.fillStyle = "#030816"; g.beginPath(); g.roundRect(16, 62, 480, 56, 16); g.fill(); const w = 464 / full; for (let i = 0; i < full; i++) { g.fillStyle = i < hp ? color : "#3A4468"; g.beginPath(); g.roundRect(24 + i * w + 3, 70, w - 6, 40, 8); g.fill(); } tex.needsUpdate = true; };
-  s.show(full); return s;
+  s.show = hp => { // the same gold frame as the bars on the screen
+    g.clearRect(0, 0, 512, 128); g.font = "46px MedievalSharp, fantasy"; g.textAlign = "center"; g.lineWidth = 9; g.strokeStyle = "#030816"; g.lineJoin = "round"; g.strokeText(name, 256, 44); g.fillStyle = "#FFFFFF"; g.fillText(name, 256, 44);
+    g.fillStyle = "#F0C75A"; g.beginPath(); g.roundRect(16, 64, 480, 52, 26); g.fill(); g.fillStyle = "#14202E"; g.beginPath(); g.roundRect(22, 70, 468, 40, 20); g.fill(); if (hp > 0) { g.fillStyle = color; g.beginPath(); g.roundRect(22, 70, 468 * hp / full, 40, 20); g.fill(); } s.hp = hp; tex.needsUpdate = true; };
+  s.show(full); document.fonts.load("46px MedievalSharp").then(() => s.show(s.hp)); return s;
 }
 const trail = { pts: [], parts: [], bars: [], logs: [], balls: [], spikes: [] };
 (function () {
@@ -24,11 +24,11 @@ const trail = { pts: [], parts: [], bars: [], logs: [], balls: [], spikes: [] };
   // The golden apple
   { const g = new T.Group(), a = new T.Mesh(join([sph(.4, 0xFFC21A, mat4(.12, 0, 0, 0, 0, 0, .85, 1, 1), 20, 16), sph(.4, 0xFFC21A, mat4(-.12, 0, 0, 0, 0, 0, .85, 1, 1), 20, 16), cyl(.03, .04, .3, 0x6B432E, mat4(.02, .48, 0, 0, 0, -.2), 6), sph(.16, 0x5FD46A, mat4(.17, .54, 0, 0, 0, .5, 1.3, .25, .7), 10, 6)]), new T.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .35, emissive: 0x8A5A00, emissiveIntensity: .7 })), h = halo(0xFFC93F, 3.4, .75), beam = new T.Mesh(new T.CylinderGeometry(.5, .8, 9, 20, 1, true), new T.MeshBasicMaterial({ color: 0xFFD23F, transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); beam.position.y = 4.4; a.position.y = h.position.y = 1.6; g.add(a, h, beam); scene.add(g); trail.apple = { m: g, fruit: a, x: 999, z: 999, gone: false }; }
   // The big spiky beast, partway along the path
-  const g = new T.Group(), b = mesh(G.beast), h = halo(0xFF4FA0, 6, .4); b.scale.setScalar(2.3); h.position.y = 1.4; g.add(b, h); g.body = b; g.bar = healthBar("Spiky monster", TRAIL.bossHits, "#FF3B5F"); g.bar.position.y = 3.7; g.add(g.bar); scene.add(g);
+  const g = new T.Group(), b = mesh(G.beast), h = halo(0xFF4FA0, 6, .4); b.scale.setScalar(2.3); h.position.y = 1.4; g.add(b, h); g.body = b; g.bar = healthBar("Spiky monster", TRAIL.bossHits, "#FF4457"); g.bar.position.y = 3.7; g.add(g.bar); scene.add(g);
   trail.boss = { home: { x: 0, z: 0 }, m: g, kind: "beast", boss: true, hp: 3 }; W3.beasts.push(trail.boss);
   // The hooded guard, right in front of the sword
   const f = makeFighter({ guard: true }); f.o.scale.setScalar(1.5); f.wood.visible = f.shield.visible = false; f.sword.visible = true; f.lids.visible = false;
-  const bar = healthBar("Guard", TRAIL.guardHits, "#FF3B5F"), aura = halo(0x8A5BFF, 4.2, .4); aura.position.set(0, 1.1, .5); f.o.add(aura);
+  const bar = healthBar("Guard", TRAIL.guardHits, "#FF4457"), aura = halo(0x8A5BFF, 4.2, .4); aura.position.set(0, 1.1, .5); f.o.add(aura);
   const arc = swoosh.clone(); arc.material = swoosh.material.clone(); arc.material.color.set(0xFF2A48); arc.scale.setScalar(1.35); scene.add(arc);
   scene.add(bar); trail.guard = { home: { x: 0, z: 0 }, kind: "guard", guard: true, f, m: { bar }, aura, arc };
   trail.dome = new T.Mesh(new T.SphereGeometry(3.1, 32, 20), new T.MeshPhongMaterial({ color: 0xB07CFF, transparent: true, opacity: .34, shininess: 140, specular: 0xffffff, emissive: 0x5A20C0, emissiveIntensity: .5, depthWrite: false })); scene.add(trail.dome);

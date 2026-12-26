@@ -18,11 +18,11 @@ s = s[:i] + '''const GAME = {
 put("<title>Magic Academy</title>", '<title>Mystical Forest</title>\n<meta name="claude:search" content="A 3D adventure in a huge glowing blue forest. A Roman gladiator explores freely, fights thorn beasts and follows a trail of lavender flowers to a hidden magic sword. Hearts, coins, score and stars.">')
 import re
 s, n = re.subn(r"--accent: #\w+;[^\n]*", "--accent: #00E5FF;", s, count=1); assert n
-put("</style>", rd("game.css") + "</style>")
+put("</style>", rd("game.css") + '</style>\n<link rel="stylesheet" href="../shared/ui.css">\n<script src="../shared/joined.js"></script>')
 STORY = rd("story.js")
 i = s.index("// My sub-game: replace"); j = s.index("Academy.intro();\n</script>")
 s = s[:i] + "".join(rd(f) for f in ("dom.js", "engine.js", "world.js", "trail.js", "music.js", "play.js")) + s[j:]
-s = s.replace('<script>\nconst GAME', '<script>/* three.js r160, MIT license */\n' + rd('three.min.js') + '</script>\n<script>\nconst GAME', 1)
+s = s.replace('<script>\nconst GAME', '<script>/* three.js r160, MIT license */\n' + rd('three.min.js') + '</script>\n<script src="../shared/look.js"></script>\n<script>\nconst GAME', 1)
 s = s.replace("//STORY//", STORY)
 import base64
 for k in ("calm", "fight"): put(f"//{k.upper()}//", base64.b64encode(open(os.path.join(here, f"music/{k}.mp3"), "rb").read()).decode())

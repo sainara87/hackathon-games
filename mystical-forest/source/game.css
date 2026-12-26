@@ -91,7 +91,7 @@ body:has(#overlay:not([hidden]) #go) #stage > :not(canvas), body:has(#soon) #sta
 #line small { font-size: 15px; color: var(--muted); }
 #line.in { animation: fadein .7s both; } @keyframes fadein { from { opacity: 0; } }
 #skip { position: absolute; top: 9.5%; right: 14px; background: #10265ACC; }
-#story.quest { display: grid; place-items: center; padding: 16px; background: #03081699; }
+#story.quest { background: #03081666; }
 #story.quest dd { font-size: 20px; } #story.quest dt { font: bold 19px var(--font-title); color: var(--gold); } #story.quest dl div { grid-template-columns: 90px 1fr; padding: 12px 0; }
 body:has(#overlay:not([hidden]) #story) :is(#hud > :not(#hudSound), #stage > :not(canvas)) { visibility: hidden; }
 body:has(#overlay:not([hidden]) #story) #hud { z-index: 11; background: none; justify-content: end; }

@@ -2,7 +2,7 @@
 
 Level 1 of our magic academy game. Follow the lavender path through a 3D forest, get past the obstacles, beat the guard and take the glowing sword.
 
-**To play:** open `index.html` in a browser. It is one file and needs nothing else.
+**To play:** open `index.html` in a browser. It needs the `shared` folder next to this one and nothing else.
 
 | Key | Move |
 | --- | --- |

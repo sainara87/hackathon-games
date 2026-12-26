@@ -7,7 +7,7 @@ else{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,PI=Math.PI;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=k=>k*k*(3-2*k),rnd=(a,b)=>a+Math.random()*(b-a);
-const HEART='<svg viewBox="0 0 30 30"><path d="M15 27C4 19 2 13 3 9c2-6 9-6 12 0 3-6 10-6 12 0 1 4-1 10-12 18z" fill="#c62846" stroke="#7a1026" stroke-width="2"/></svg>';
+const HEART=AcademyLook.heart; // the same heart in every level
 const KEYART='<svg viewBox="0 0 160 80"><g fill="none" stroke="#a87412" stroke-width="18"><circle cx="38" cy="40" r="22"/><path d="M60 40h84M118 40v22M138 40v18"/></g><g fill="none" stroke="#ffcf3f" stroke-width="11"><circle cx="38" cy="40" r="22"/><path d="M60 40h83M118 40v20M138 40v16"/></g></svg>';
 const SWORDART='<svg viewBox="0 0 180 70"><path d="M52 24H150L172 35 150 46H52Z" fill="#00e5ff" stroke="#0a2b40" stroke-width="4" stroke-linejoin="round"/><path d="M56 35h100" stroke="#fff" stroke-width="4"/><rect x="42" y="10" width="13" height="50" rx="5" fill="#ffcf3f" stroke="#0a2b40" stroke-width="4"/><rect x="14" y="27" width="28" height="16" fill="#8a5a34" stroke="#0a2b40" stroke-width="4"/><circle cx="11" cy="35" r="8" fill="#ffcf3f" stroke="#0a2b40" stroke-width="4"/></svg>';
 const LOCKART='<svg viewBox="0 0 100 96"><path d="M28 44V30a22 22 0 0144 0v14" fill="none" stroke="#2d6a8c" stroke-width="10"/><rect x="14" y="42" width="72" height="50" rx="9" fill="#ef5a43"/><circle cx="50" cy="62" r="8" fill="#0a2b40"/><path d="M46 64h8l3 16H43z" fill="#0a2b40"/></svg>';
@@ -90,7 +90,7 @@ const cap=(r,l)=>geo('cap'+r+l,()=>new THREE.CapsuleGeometry(r,l,8,16));
 const tor=(r,t,a=TAU)=>geo('tor'+r+t+a,()=>new THREE.TorusGeometry(r,t,10,36,a));
 const grp=(p,x=0,y=0,z=0)=>{const g=new Group();g.position.set(x,y,z);p.add(g);return g};
 const starG=(()=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i*TAU/10+PI/2,q=i%2?.45:1;s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}return new THREE.ExtrudeGeometry(s,{depth:.25,bevelSize:.08,bevelThickness:.08,bevelSegments:2})})();
-const canvasTex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+const canvasTex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;document.fonts.load('20px MedievalSharp').then(()=>{f(c.getContext('2d'),w,h);t.needsUpdate=true});return t};
 
 function eyes(p,x,y,z,r,look=0,o=null){const L=[];for(const k of[-1,1]){const e=grp(p,k*x,y,z);put(e,G.s,M.white,[0,0,0],[r,r*1.15,r*.6]);const pu=put(e,G.s,M.ink,[look*k,0,r*.42],[r*.55,r*.68,r*.3]);put(e,G.s,M.white,[r*.2,r*.28,r*.68],r*.16);L.push({e,pu})}
  if(o)for(const [i,q] of L.entries()){const k=i?1:-1;q.e.children[0].material=o.white;q.pu.scale.x=r*o.slit;q.pu.material=o.pupil;q.e.children[2].visible=false;put(q.e,G.s,o.lid,[0,r*.72,r*.12],[r*1.35,r*.55,r*.85],[0,0,k*.42])}
@@ -98,85 +98,28 @@ function eyes(p,x,y,z,r,look=0,o=null){const L=[];for(const k of[-1,1]){const e=
 
 /* ---------- gladiator (faces +z) ---------- */
 function makeMace(){const g=new Group(),iron=metal('#2b3038');put(g,G.c,mat('#07070b',{roughness:1}),[0,.2,0],[.035,.95,.035]);put(g,G.s,iron,[0,.78,0],.19);for(let i=0;i<18;i++){const y=1-2*(i+.5)/18,r=Math.sqrt(1-y*y),q=i*2.4,d=new V3(Math.cos(q)*r,y,Math.sin(q)*r),c=put(g,G.k,M.spike,[d.x*.24,.78+d.y*.24,d.z*.24],[.042,.2,.042]);c.quaternion.setFromUnitVectors(new V3(0,1,0),d)}return g}
+// The gladiator, the sword and shield, Ember and the guard are shared by every level: see ../../shared/look.js
+const Look=AcademyLook(THREE,gl);
+/* ---------- the gladiator (faces +z) ---------- */
 function makeHero(){
- const g=new Group(),legs=[],arms=[];
- for(const k of[-1,1]){const l=grp(g,k*.17,.78,0);put(l,cap(.12,.38),M.skin,[0,-.34,0]);put(l,G.c,M.bronze,[0,-.47,.015],[.135,.3,.145]);put(l,G.s,M.bronze,[0,-.3,.09],[.09,.09,.06]);put(l,G.b,M.leather,[0,-.74,.06],[.21,.09,.38]);put(l,G.b,M.leather,[0,-.66,.1],[.2,.04,.1]);legs.push(l)}
- const b=grp(g);
- for(let i=0;i<14;i++){const a=i/14*TAU,s=grp(b,Math.sin(a)*.3,.92,Math.cos(a)*.25);s.rotation.y=a;const q=put(s,G.b,i%2?M.leather:M.blue,[0,-.19,.05],[.125,.4,.035],[-.22,0,0]);put(q,G.s,M.trim,[0,-.36,.7],[.3,.1,.7])}
- put(b,cap(.3,.3),M.bronze,[0,1.18,0],[1.08,1,.86]);
- put(b,G.s,M.bronze,[-.15,1.32,.2],[.17,.13,.1]);put(b,G.s,M.bronze,[.15,1.32,.2],[.17,.13,.1]);
- for(const y of[1.1,1.0])for(const k of[-1,1])put(b,G.s,M.bronze,[k*.08,y,.235],[.08,.05,.05]);
- put(b,G.s,M.accent,[0,1.4,.29],.065);put(b,tor(.31,.04),M.leather,[0,.93,0],[1,.88,1.6],[PI/2,0,0]);put(b,G.s,M.trim,[0,.93,.29],[.09,.08,.04]);
- for(const k of[-1,1]){const a=grp(b,k*.39,1.42,0);put(a,G.h,M.bronze,[k*.02,-.03,0],[.2,.17,.2],[0,0,-k*.35]);put(a,tor(.185,.022),M.trim,[k*.02,-.04,0],1,[PI/2,-k*.35,0]);for(const [x,y,q] of[[.02,.24,0],[.15,.17,.7],[.22,.04,1.25]])put(a,G.k,M.bronze,[k*x,y,0],[.05,.2,.05],[0,0,-k*q]);put(a,cap(.095,.2),M.skin,[k*.03,-.2,0]);const f=grp(a,k*.04,-.36,0);f.rotation.x=-.5;put(f,cap(.085,.2),M.skin,[0,-.14,0]);put(f,G.c,M.bronze,[0,-.13,0],[.105,.2,.105]);put(f,G.s,M.skin,[0,-.33,0],.105);arms.push({a,f})}
- // glowing gladius in the right hand
- const blade=new THREE.MeshStandardMaterial({color:'#d8fbff',emissive:SHARED.accent,emissiveIntensity:.5,roughness:.2,metalness:.2}),sw=grp(arms[0].f,0,-.34,0);sw.rotation.x=PI/2-.25;
- put(sw,G.c,M.leather,[0,0,0],[.035,.22,.035]);put(sw,G.s,M.trim,[0,-.14,0],.055);put(sw,G.b,M.trim,[0,.12,0],[.24,.05,.08]);put(sw,G.b,blade,[0,.46,0],[.1,.64,.03]);put(sw,geo('tip',()=>new THREE.ConeGeometry(.0707,.18,4)),blade,[0,.87,0],[1,1,.3],[0,PI/4*0,0]);const tip=grp(sw,0,.95,0);
- // soft halo that always faces the camera, plus real light on whatever is near the blade
- const haloM=new THREE.SpriteMaterial({map:canvasTex(128,128,c=>{const q=c.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#7df4ff');q.addColorStop(.2,'#1fe9ffb0');q.addColorStop(.5,'#00d8f54a');q.addColorStop(1,'#00e5ff00');c.fillStyle=q;c.fillRect(0,0,128,128)}),transparent:true,depthWrite:false,fog:false}),halo=[.2,.36,.52,.68,.84,.98].map((y,i)=>{const q=new THREE.Sprite(haloM);q.position.y=y;q.userData.s=i>4?.56:.74;sw.add(q);return q}),swL=new THREE.PointLight(SHARED.accent,3,4.5,1.6);swL.position.y=.6;sw.add(swL);
+ const K=.947,p=Look.hero(),g=new Group(),legs=[],arms=[],hang=(j,q)=>Look.hang(j,q,{turn:true,scale:K});
+ for(const k of[-1,1]){const l=grp(g,k*.13*K,.88*K,0),q=k<0?p.legR:p.legL;hang(l,q.thigh);const n=grp(l,0,-.41*K,0);hang(n,q.shin);l.knee=n;legs.push(l)}
+ const b=grp(g);hang(b,p.torso);
+ for(const k of[-1,1]){const a=grp(b,k*.4*K,1.5*K,0),q=k<0?p.right:p.left;hang(a,q.upper);const f=grp(a,0,-.36*K,0);f.rotation.x=-.5;hang(f,q.fore);arms.push({a,f})}
+ // sword in the right hand, with real light on whatever is near the blade
+ const sw=grp(arms[0].f,0,-.31*K,0);sw.rotation.x=PI/2-.25;Look.hang(sw,p.sword,{scale:K});const tip=grp(sw,0,.95,0),swL=new THREE.PointLight(SHARED.accent,3,4.5,1.6);swL.position.y=.6;sw.add(swL);
  const mace=grp(arms[0].f,0,-.34,0);mace.rotation.x=PI/2-.25;mace.scale.setScalar(1.2);mace.add(makeMace());mace.visible=false;
- // shield
- const sh=grp(arms[1].f,.12,-.2,.02);sh.rotation.set(.4,.35,PI/2);put(sh,G.c,M.bronze,[0,0,0],[.36,.05,.36]);put(sh,G.c,M.blue,[0,-.03,0],[.31,.05,.31]);put(sh,starG,M.trim,[0,-.05,0],.15,[PI/2,0,0]);
- // head
- const h=grp(b,0,1.74,0);put(h,G.c,M.skin,[0,-.2,0],[.11,.16,.11]);put(h,G.s,M.skin,[0,.03,0],[.27,.28,.26]);put(h,G.s,M.skin,[0,-.01,.26],[.045,.04,.045]);
- put(h,G.s,M.ink,[0,-.01,.03],[.285,.27,.265]);const glowM=new THREE.MeshBasicMaterial({color:SHARED.accent});const slits=[-1,1].map(k=>put(h,cap(.02,.1),glowM,[k*.105,.05,.29],1,[0,k*.35,PI/2+k*.32]));
- const ey={set(o,w=1){for(const q of slits)q.scale.set(Math.max(.15,o)*w,1,1)}},mo={scale:{}};put(h,G.b,M.bronze,[0,-.05,.3],[.05,.3,.05]);
- for(const k of[-1,1])put(h,G.k,M.bronze,[k*.33,.2,0],[.06,.34,.06],[0,0,-k*.95]);
- put(h,G.h,M.bronze,[0,.08,-.01],[.32,.33,.32]);put(h,tor(.315,.035),M.trim,[0,.1,-.01],1,[PI/2,0,0]);
- for(const k of[-1,1])put(h,G.b,M.bronze,[k*.265,-.06,.07],[.045,.3,.2],[0,-k*.25,0]);put(h,G.b,M.bronze,[0,-.02,-.27],[.4,.24,.06],[.25,0,0]);
- put(h,tor(.38,.075,PI),M.accent,[0,.09,-.02],[1.05,1.05,.75],[0,PI/2,0]);
- // cape
- const cg=new THREE.PlaneGeometry(.78,1.15,8,10);cg.translate(0,-.575,0);{const q=cg.attributes.position;for(let i=0;i<9;i++)q.setY(90+i,i%2?-1.22:-1.02+(i%3)*.05)}const cape=put(b,cg,mat('#12466b',{side:2}),[0,1.5,-.27]);const base=cg.attributes.position.array.slice();
- return Object.assign(g,{legs,arms,h,ey,mo,tip,blade,b,update(o){const {t,mood='ok',arm=0,lit=0,walk=0,ride=0,air=0,sl=0,shield=0,mace:hm=0}=o;sw.visible=!hm;mace.visible=!!hm;
+ const sh=grp(arms[1].f,.12,-.2,.02);Look.hang(sh,p.shield).rotation.set(PI,0,0);
+ const h=grp(b,0,1.82*K,0);hang(h,p.head);
+ const cg=new THREE.PlaneGeometry(.68,1.1,8,10);cg.translate(0,-.55,0);const cape=put(b,cg,p.cape,[0,1.5,-.2]),base=cg.attributes.position.array.slice();
+ return Object.assign(g,{legs,arms,h,tip,b,update(o){const {t,mood='ok',arm=0,lit=0,walk=0,ride=0,air=0,sl=0,shield=0,mace:hm=0}=o;sw.visible=!hm;mace.visible=!!hm;
   b.position.y=Math.sin(t*2.6)*.012;h.rotation.y=Math.sin(t*.8)*.08;h.rotation.x=mood==='scared'?-.08:0;
-  legs.forEach((l,i)=>{l.rotation.x=ride?-1.25:sl?(i?-.55:-.1):air?(i?-.95:.55):Math.sin(walk*10+i*PI)*.6*(walk?1:0);l.rotation.z=ride?(i?.55:-.55):0});
+  legs.forEach((l,i)=>{l.knee.rotation.x=ride?1.3:air?(i?1.1:.5):walk&&!sl?Math.max(0,Math.sin(walk*10+i*PI+1.2))*.9:0;l.rotation.x=ride?-1.25:sl?(i?-.55:-.1):air?(i?-.95:.55):Math.sin(walk*10+i*PI)*.6*(walk?1:0);l.rotation.z=ride?(i?.55:-.55):0});
   arms[0].a.rotation.set(-arm,0,-.12);if(shield){arms[1].a.rotation.set(-1.4,0,-.45);sh.rotation.set(.33,0,.3);sh.position.set(-.05,-.42,-.08);sh.scale.setScalar(1.55)}else{arms[1].a.rotation.set(mood==='happy'?-.5:-.35+Math.sin(t*2.6)*.03,0,.22);sh.rotation.set(.4,.35,PI/2);sh.position.set(.12,-.2,.02);sh.scale.setScalar(1)}
-  const bl=t%3.7<.12;ey.set(bl?0:1,mood==='scared'?1.35:1);mo.scale.y=mood==='scared'?.06:mood==='happy'?.05:.02;mo.scale.x=mood==='scared'?.045:.075;
-  {const u=lit?1.5+Math.sin(t*22)*.2:1+Math.sin(t*3.2)*.14;blade.emissiveIntensity=.9*u;haloM.opacity=Math.min(1,.82*u);swL.intensity=4.5*u*u;for(const q of halo)q.scale.setScalar(q.userData.s*(.75+.3*u))}
+  {const u=lit?1.5+Math.sin(t*22)*.2:1+Math.sin(t*3.2)*.14;swL.intensity=4.5*u*u}
   const p=cg.attributes.position.array;for(let i=0;i<p.length;i+=3){const d=-base[i+1];p[i]=base[i]*(1+d*.25);p[i+2]=-d*(ride?.9:.22)-Math.sin(t*(ride?9:2.4)+d*4+base[i]*3)*.06*d}cg.attributes.position.needsUpdate=true;cg.computeVertexNormals()}})}
 
-/* ---------- police guard (faces +z) ---------- */
-function makeGuard(){
- const g=new Group(),tilt=grp(g),legs=[],arms=[],stool=grp(g);stool.scale.y=.74;
- put(stool,G.c,M.wood,[0,.72,-.05],[.42,.09,.42]);for(let i=0;i<3;i++){const a=i*TAU/3+.5;put(stool,G.c,M.wood2,[Math.sin(a)*.28,.34,Math.cos(a)*.28-.05],[.05,.7,.05])}
- const iron=metal('#2b3038'),cloth=mat('#0d0f16',{side:2,roughness:.95}),coat=mat('#151a28',{roughness:.8}),bone=mat('#aeb3a6',{roughness:.6}),pit=mat('#07070b',{roughness:1}),red=new THREE.MeshBasicMaterial({color:'#ff1a0a'}),halo=beamM('#ff1a0a',.3);
- const b=grp(tilt);
- // long armored legs
- for(const k of[-1,1]){const l=grp(b,k*.19,1.02,0),n=grp(l,0,-.43,0);put(l,cap(.125,.3),coat,[0,-.2,0]);put(n,G.s,iron,[0,.02,.05],[.13,.14,.13]);put(n,G.k,M.spike,[0,.04,.2],[.045,.17,.045],[PI/2,0,0]);put(n,cap(.1,.26),coat,[0,-.22,0]);put(n,G.b,iron,[0,-.24,.07],[.17,.34,.1]);put(n,G.b,pit,[0,-.52,.08],[.19,.13,.42]);put(n,G.k,iron,[0,-.52,.34],[.1,.2,.065],[PI/2,0,0]);legs.push({l,n})}
- // wide shoulders, narrow waist, iron ribs
- put(b,geo('gt',()=>new THREE.CylinderGeometry(.52,.29,.86,24)),coat,[0,1.46,0],[1,1,.62]);put(b,G.s,coat,[0,1.87,0],[.53,.16,.33]);
- for(let i=0;i<4;i++)for(const k of[-1,1])put(b,cap(.026,.22-i*.025),iron,[k*(.19-i*.018),1.74-i*.15,.315-i*.034],1,[.15,k*.45,PI/2+k*.32]);put(b,G.b,iron,[0,1.52,.29],[.06,.6,.06],[.13,0,0]);
- put(b,starG,M.gold,[.27,1.83,.27],.1,[-.2,.35,0]);put(b,G.c,pit,[0,1.05,0],[.32,.12,.24]);put(b,starG,iron,[0,1.05,.24],.12);
- for(let i=0;i<9;i++)put(b,tor(.05,.014),M.spike,[-.4+i*.1,1.62-Math.sin(i/8*PI)*.2-i*.02,.3+Math.sin(i/8*PI)*.05],1,[0,i%2*1.4,.5]);
- // torn coat and cape
- const rag=(gm,row,n,a)=>{const q=gm.attributes.position;for(let i=0;i<n;i++)q.setY(row+i,q.getY(row+i)+(i%2?-a:a*.5)*(1+(i%3)*.3));gm.computeVertexNormals();return gm};
- const tail=put(b,geo('gtail',()=>rag(new THREE.CylinderGeometry(.3,.52,.85,26,3,true,.55,TAU-1.1),81,27,.07)),cloth,[0,.62,0],[1,1,.8]);
- const cape=put(b,geo('gcape',()=>rag(new THREE.CylinderGeometry(.46,.8,1.6,22,4,true,PI/2+.15,PI-.3),92,23,.11)),cloth,[0,1.1,.02],[1,1,.7]);
- for(const k of[-1,1]){const a=grp(b,k*.6,1.84,0),pd=grp(b,k*.6,1.84,0);put(pd,G.h,iron,[k*.02,-.06,0],[.29,.27,.28],[0,0,-k*.3]);put(pd,tor(.27,.025),M.spike,[k*.02,-.06,0],1,[PI/2,-k*.3,0]);for(const [x,y,q,L] of[[-.04,.3,0,.42],[.15,.25,.55,.38],[.29,.1,1.1,.3]])put(pd,G.k,M.spike,[k*x,y,0],[.06,L,.06],[0,0,-k*q]);
-  put(a,cap(.09,.34),coat,[k*.04,-.3,0]);const f=grp(a,k*.06,-.56,0);f.rotation.x=-.35;put(f,cap(.08,.26),coat,[0,-.15,0]);put(f,G.c,iron,[0,-.17,0],[.115,.26,.115]);put(f,G.k,M.spike,[k*.12,-.14,-.02],[.035,.2,.035],[0,0,-k*1.3]);put(f,G.s,iron,[0,-.37,0],[.1,.11,.1]);for(let i=0;i<4;i++)put(f,G.k,iron,[(i-1.5)*.05,-.5,.03],[.022,.19,.022],[PI-.25,0,0]);arms.push({a,f})}
- // skull face in a black hood
- const h=grp(b,0,2.24,.04);put(b,G.c,pit,[0,2.0,0],[.12,.24,.12]);put(b,geo('gcol',()=>new THREE.CylinderGeometry(.36,.27,.36,22,1,true,.75,TAU-1.5)),cloth,[0,2.05,0]);
- put(h,G.s,bone,[0,.1,0],[.255,.29,.27]);put(h,G.s,pit,[0,.09,-.06],[.31,.36,.3]);put(h,G.b,bone,[0,-.12,.13],[.26,.17,.2]);for(const k of[-1,1]){put(h,G.s,bone,[k*.15,-.0,.2],[.075,.045,.07],[0,0,k*.35]);put(h,G.s,pit,[k*.105,.12,.215],[.082,.078,.07]);put(h,G.k,pit,[k*.028,-.01,.275],[.02,.07,.02],[0,0,k*.25])}
- const E2=[-1,1].map(k=>{const q=grp(h,k*.1,.12,.275);put(q,cap(.017,.055),red,[0,0,0],1,[0,0,PI/2+k*.38]).castShadow=false;const o=new Mesh(G.s,halo);o.scale.set(.085,.06,.05);q.add(o);return q});
- const ey={set(o){for(const q of E2){q.visible=o>.01;q.scale.set(1,Math.max(.12,o),1)}}},brow=[];
- for(const k of[-1,1])brow.push(put(h,cap(.032,.13),iron,[k*.12,.25,.27],1,[0,0,PI/2+k*.35]));
- const mo=put(h,G.s,red,[0,-.13,.2],[.1,.03,.05]);for(let i=0;i<6;i++){put(h,G.k,M.white,[(i-2.5)*.04,-.09,.245],[.019,.08,.019],[PI,0,0]);put(h,G.k,M.white,[(i-2.5)*.038,-.175,.24],[.018,.07,.018])}
- for(const k of[-1,1]){put(h,G.b,iron,[k*.155,-.14,.15],[.06,.24,.22],[0,k*.25,k*-.12]);put(h,G.k,M.spike,[k*.21,-.17,.17],[.025,.13,.025],[0,0,-k*1.4])}put(h,G.b,iron,[0,-.235,.17],[.27,.06,.2]);
- const X=[];for(const k of[-1,1])for(const r of[-1,1])X.push(put(h,cap(.016,.1),M.white,[k*.105,.12,.29],1,[0,0,r*.8]));
- // horned iron helmet with the police star
- const hel=grp(h,0,.18,0);put(hel,geo('ghel',()=>new THREE.LatheGeometry([[.335,-.02],[.33,.08],[.29,.24],[.19,.38],[.07,.46],[0,.48]].map(q=>new THREE.Vector2(...q)),28)),metal('#2b3038'),[0,.02,-.01]);put(hel,tor(.335,.028),M.spike,[0,.02,-.01],1,[PI/2,0,0]);put(hel,G.k,M.spike,[0,.58,0],[.045,.34,.045]);put(hel,starG,M.gold,[0,.2,.3],.095,[-.3,0,0]);put(hel,G.b,iron,[0,-.09,.31],[.045,.24,.04]);
- for(const k of[-1,1])for(let i=0;i<20;i++){const q=i/19;put(hel,G.s,M.dark,[k*(.3+Math.sin(q*1.7)*.27),.12+q*q*.5,-.02],[.085*(1-q*.85),.085*(1-q*.75)+.02,.085*(1-q*.85)])}
- const bucket=grp(h,0,.12,0);put(bucket,geo('buck',()=>new THREE.CylinderGeometry(.42,.52,.8,28,1,true)),mat('#b9d3df',{metalness:.7,roughness:.35,side:2,envMapIntensity:1.2}),[0,.15,0]);put(bucket,G.c,M.steel,[0,.55,0],[.42,.03,.42]);put(bucket,tor(.52,.03),M.iron,[0,-.25,0],1,[PI/2,0,0]);bucket.rotation.z=.12;
- // spiked mace
- const club=grp(arms[0].f,0,-.4,.02);club.rotation.x=PI/2-.2;club.add(makeMace());
- const aura=new THREE.PointLight('#ff2010',0,5);aura.position.set(0,1.6,.9);g.add(aura);g.scale.setScalar(1.24);
- const keyA=grp(b,-.37,1.0,.27);keyA.add(makeKey(.55));keyA.rotation.z=-PI/2;
- return Object.assign(g,{b,h,keyA,club,update(o){aura.intensity=o.rage?12+Math.sin(o.t*12)*6:0;const {t,eyes:e='open',sit=0,walk=0,arm=0,fall=0,mouth=0,bucket:bk=0,dizzy=0,key=1}=o,br=Math.sin(t*(e==='shut'?1.9:2.2));
-  stool.visible=!!o.stool;b.position.set(0,sit?-.3:0,sit?-.02:0);b.rotation.x=sit?.12:.07;tilt.rotation.x=-fall*1.5;tilt.position.y=fall*.3;b.scale.set(1+br*.008,1,1+br*.014);cape.rotation.x=Math.sin(t*2)*.03;tail.scale.y=sit?.45:1;tail.position.y=sit?.86:.62;
-  legs.forEach((q,i)=>{const w=Math.sin(walk*9+i*PI)*(walk?.55:0);q.l.rotation.x=sit?-1.45:w;q.l.rotation.z=sit?(i?.18:-.18):0;q.n.rotation.x=sit?1.35:Math.max(0,-w)*.8});
-  arms[0].a.rotation.set(-arm,0,-.16);arms[1].a.rotation.set(sit?-.35:-arm*.35-.12,0,.2);
-  h.rotation.x=e==='shut'?.42+br*.03:.06;h.rotation.z=dizzy?Math.sin(t*7)*.14:e==='shut'?.12:Math.sin(t*.7)*.05;h.rotation.y=e==='half'?Math.sin(t*9)*.12:0;
-  ey.set(dizzy?0:e==='shut'?0:e==='half'?.4:1.15+Math.sin(t*9)*.12);X.forEach(x=>x.visible=!!dizzy&&!bk);brow.forEach((q,i)=>{q.position.y=.235;q.rotation.z=PI/2+(i?1:-1)*(e==='open'?.5:.1)});
-  mo.scale.y=mouth?.03+Math.abs(Math.sin(t*15))*.05:e==='shut'?.03+br*.012:.022;hel.visible=!bk;bucket.visible=!!bk;keyA.visible=!!key}})}
+const makeGuard=Look.guard;
 function makeKey(s=1){const g=new Group(),m=mat('#ffcf3f',{metalness:.6,roughness:.28,emissive:'#a86a00',emissiveIntensity:.35,envMapIntensity:1.2});put(g,tor(.16,.045),m,[-.22,0,0]);put(g,G.c,m,[.14,0,0],[.042,.46,.042],[0,0,PI/2]);put(g,G.b,m,[.2,-.09,0],[.06,.15,.05]);put(g,G.b,m,[.32,-.08,0],[.06,.13,.05]);g.scale.setScalar(s);return g}
 
 /* ---------- dragon (faces +z) ---------- */
@@ -184,9 +127,12 @@ function makeKey(s=1){const g=new Group(),m=mat('#ffcf3f',{metalness:.6,roughnes
 const hornG=(()=>{const n=80,m=14,c=new THREE.CatmullRomCurve3([[.13,.24,.02],...Array.from({length:13},(_,i)=>{const k=i/12,t=1.45+k*5.5,R=.47-.24*k;return[.22+.5*Math.pow(k,.7),.16+R*Math.sin(t),-.2+R*Math.cos(t)]})].map(p=>new V3(...p))),q=new THREE.TubeGeometry(c,n,1,m),p=q.attributes.position,o=new V3(),v=new V3();
  for(let i=0;i<=n;i++){const k=i/n,w=.165*Math.pow(1-k,.6)*(1+(k<.85?.08*Math.sin(k*110):0))+.004;c.getPointAt(k,o);for(let j=0;j<=m;j++){const x=i*(m+1)+j;v.fromBufferAttribute(p,x).sub(o).multiplyScalar(w).add(o);p.setXYZ(x,v.x,v.y,v.z)}}
  q.computeVertexNormals();return q})(),cream=mat('#fbeccb',{roughness:.42,emissive:'#6b5836',emissiveIntensity:.3});
-const EMBER={skin:M.coral,edge:M.coral2,belly:M.belly,wing:mat('#7d1a1c',{side:2})};
 const EVIL={evil:1,skin:mat('#43206b',{roughness:.45,metalness:.15,envMapIntensity:.6}),edge:mat('#150a24',{roughness:.5}),belly:mat('#24123c',{roughness:.6}),wing:mat('#7c1040',{side:2,emissive:'#7a0030',emissiveIntensity:.3})};
-function makeDragon(P=EMBER){
+// Ember, shared with the other levels. b is the saddle that the gladiator rides on.
+function makeEmber(){const S=.72,g=new Group(),b=grp(g),e=Look.ember();g.add(e.group);e.group.scale.setScalar(S);let last=0;
+ return Object.assign(g,{b,update(o){const {t,flap=1,mood='ok',fly=0}=o,dt=clamp(t-last,0,.1);last=t;e.update({state:fly?'fly':'idle',t:t*60,walk:0,pace:0,beat:t*flap*3},t*60,mood==='happy'?100:40,true,false,0,dt||1e-4);
+  e.group.position.y=fly?.86-1.74*S:0;b.position.y=fly?(e.body()-1.72)*S:0}})}
+function makeDragon(P){
  const g=new Group(),b=grp(g),tail=[],neck=[],legs=[];
  put(b,G.s,P.skin,[0,1.02,0],[.62,.62,.95]);put(b,G.s,P.belly,[0,.9,.1],[.5,.54,.88]);
  for(let i=0;i<13;i++){const r=.4*(1-i/14);tail.push(put(b,G.s,P.skin,[0,.95,-.75-i*.2],r));if(i%2)put(tail[i],G.k,P.belly,[0,1.15,0],[.35,.7,.35])}
@@ -195,7 +141,7 @@ function makeDragon(P=EMBER){
  for(let i=0;i<4;i++)put(b,G.k,P.belly,[0,1.65-Math.abs(i-1.5)*.05,.4-i*.32],[.1,.26,.1],[-.25,0,0]);
  for(const [x,z] of[[-.42,.5],[.42,.5],[-.44,-.45],[.44,-.45]]){const l=grp(b,x,.8,z);put(l,G.s,P.skin,[0,-.05,0],[.25,.34,.3]);put(l,cap(.15,.3),P.skin,[0,-.4,.02]);put(l,G.s,P.skin,[0,-.7,.1],[.2,.12,.27]);for(const k of[-1,0,1])put(l,G.k,P.belly,[k*.11,-.74,.34],[.045,.13,.045],[PI/2,0,0]);legs.push(l)}
  const h=P.evil?grp(b,0,1.78,1.75):grp(b,0,2.32,1.05);put(h,G.s,P.skin,[0,.05,0],[.42,.4,.44]);put(h,G.s,P.skin,[0,-.06,.42],[.31,.24,.36]);put(h,G.s,P.belly,[0,-.16,.36],[.29,.17,.38]);
- for(const k of[-1,1]){put(h,G.s,M.ink,[k*.11,.06,.735],.032);if(P.evil){put(h,G.k,M.spike,[k*.24,.6,-.36],[.1,1.15,.1],[-.95,0,-k*.35]);put(h,G.k,M.spike,[k*.4,.34,-.34],[.075,.8,.075],[-1.1,0,-k*.9]);put(h,G.k,M.spike,[k*.36,-.2,-.1],[.06,.5,.06],[-1.3,0,-k*1.5]);put(h,G.k,P.edge,[k*.1,.24,.62],[.05,.26,.05],[.5,0,-k*.2])}else put(h,hornG,cream,[0,0,0],[k,1,1]);put(h,G.k,P.edge,[k*.45,.1,-.12],[.12,.36,.05],[-.3,0,-k*1.2]);for(let i=0;i<5;i++)put(h,G.k,M.white,[k*(.25-i*.045),-.2+(i===4?-.03:0),.3+i*.1],P.evil?[.042,i===4?.34:.2,.042]:[.032,i===4?.2:.12,.032],[PI,0,0]);0}
+ for(const k of[-1,1]){put(h,G.s,M.ink,[k*.11,.06,.735],.032);if(P.evil){put(h,G.k,M.spike,[k*.24,.6,-.36],[.1,1.15,.1],[-.95,0,-k*.35]);put(h,G.k,M.spike,[k*.4,.34,-.34],[.075,.8,.075],[-1.1,0,-k*.9]);put(h,G.k,M.spike,[k*.36,-.2,-.1],[.06,.5,.06],[-1.3,0,-k*1.5]);put(h,G.k,P.edge,[k*.1,.24,.62],[.05,.26,.05],[.5,0,-k*.2])}put(h,G.k,P.edge,[k*.45,.1,-.12],[.12,.36,.05],[-.3,0,-k*1.2]);for(let i=0;i<5;i++)put(h,G.k,M.white,[k*(.25-i*.045),-.2+(i===4?-.03:0),.3+i*.1],P.evil?[.042,i===4?.34:.2,.042]:[.032,i===4?.2:.12,.032],[PI,0,0]);0}
  const ey=eyes(h,.2,.17,.33,.14,-.02,{white:P.evil?mat('#ff2408',{emissive:'#ff1400',emissiveIntensity:1.6}):mat('#ffd21f',{emissive:'#ff9a00',emissiveIntensity:.7}),pupil:M.ink,lid:P.edge,slit:.16});
  const ws=new THREE.Shape();ws.moveTo(0,0);ws.quadraticCurveTo(.7,.95,1.9,1.05);ws.quadraticCurveTo(1.68,.5,1.95,.05);ws.quadraticCurveTo(1.5,.2,1.3,-.35);ws.quadraticCurveTo(.95,-.1,.7,-.6);ws.quadraticCurveTo(.4,-.3,0,-.4);
  const wg=new THREE.ShapeGeometry(ws,14),wm=P.wing,wings=[];
@@ -229,7 +175,7 @@ put(jail,G.b,M.wood,[-5.6,.22,-2.9],[2.6,.3,1.5]);put(jail,cap(.38,1.7),mat('#e8
 for(let i=0;i<7;i++)put(jail,tor(.09,.025),M.iron,[-2.4,3.6-i*.17,-3.88],1,[0,i%2*PI/2,0]);put(jail,tor(.17,.04),M.iron,[-2.4,2.32,-3.86]);
 for(const [x,z,s] of[[18.4,-2.8,1],[19.3,-2.1,.9],[18.9,-1.2,.75]]){const q=grp(jail,x,0,z);q.scale.setScalar(s);put(q,geo('bar',()=>new THREE.LatheGeometry([[0,0],[.45,0],[.56,.3],[.6,.65],[.56,1],[.45,1.3],[0,1.3]].map(v=>new THREE.Vector2(...v)),24)),M.wood);for(const y of[.28,1.02])put(q,tor(.565,.035),M.iron,[0,y,0],1,[PI/2,0,0])}
 // poster
-put(jail,new THREE.PlaneGeometry(1.5,1.9),(()=>{const m=mat('#ffffff',{roughness:.95}).clone();m.map=canvasTex(300,380,(c)=>{c.fillStyle='#fbf0cf';c.fillRect(0,0,300,380);c.strokeStyle='#0a2b40';c.lineWidth=8;c.strokeRect(10,10,280,360);c.fillStyle='#0a2b40';c.textAlign='center';c.font='bold 38px Verdana';c.fillText('NO DRAGON',150,64,250);c.fillText('TAMING',150,106,250);c.fillStyle='#ef5a43';c.beginPath();c.ellipse(140,230,62,40,0,0,TAU);c.ellipse(200,180,32,26,0,0,TAU);c.fill();c.beginPath();c.moveTo(130,210);c.lineTo(80,140);c.lineTo(170,196);c.fill();c.beginPath();c.moveTo(90,220);c.lineTo(50,270);c.lineTo(110,255);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(208,176,8,0,TAU);c.fill();c.strokeStyle='#b8321e';c.lineWidth=14;c.beginPath();c.arc(150,212,88,0,TAU);c.moveTo(90,150);c.lineTo(212,274);c.stroke();c.fillStyle='#0a2b40';c.font='bold 24px Verdana';c.fillText('Dragon Law, rule 1',150,345,250)});return m})(),[5.1,2.5,-3.95],1,[0,0,-.03]).castShadow=false;
+put(jail,new THREE.PlaneGeometry(1.5,1.9),(()=>{const m=mat('#ffffff',{roughness:.95}).clone();m.map=canvasTex(300,380,(c)=>{c.fillStyle='#fbf0cf';c.fillRect(0,0,300,380);c.strokeStyle='#0a2b40';c.lineWidth=8;c.strokeRect(10,10,280,360);c.fillStyle='#0a2b40';c.textAlign='center';c.font='38px MedievalSharp,fantasy';c.fillText('NO DRAGON',150,64,250);c.fillText('TAMING',150,106,250);c.fillStyle='#ef5a43';c.beginPath();c.ellipse(140,230,62,40,0,0,TAU);c.ellipse(200,180,32,26,0,0,TAU);c.fill();c.beginPath();c.moveTo(130,210);c.lineTo(80,140);c.lineTo(170,196);c.fill();c.beginPath();c.moveTo(90,220);c.lineTo(50,270);c.lineTo(110,255);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(208,176,8,0,TAU);c.fill();c.strokeStyle='#b8321e';c.lineWidth=14;c.beginPath();c.arc(150,212,88,0,TAU);c.moveTo(90,150);c.lineTo(212,274);c.stroke();c.fillStyle='#0a2b40';c.font='24px MedievalSharp,fantasy';c.fillText('Dragon Law, rule 1',150,345,250)});return m})(),[5.1,2.5,-3.95],1,[0,0,-.03]).castShadow=false;
 // magic crystal torches
 const torch=[];for(const [x,z] of[[2.9,-3.75],[-.6,-3.75]]){const q=grp(jail,x,2.6,z);put(q,G.k,M.iron,[0,-.25,0],[.16,.6,.16],[PI,0,0]);put(q,tor(.17,.03),M.gold,[0,.04,0],1,[PI/2,0,0]);const c=put(q,geo('cry',()=>new THREE.OctahedronGeometry(1)),new THREE.MeshStandardMaterial({color:SHARED.accent,emissive:SHARED.accent,emissiveIntensity:1.3}),[0,.32,0],[.15,.32,.15]);c.castShadow=false;const l=new THREE.PointLight(SHARED.accent,4,8);l.position.set(0,.4,.5);q.add(l);torch.push({c,l})}
 for(const x of[6.8,12,17]){const q=grp(jail,x,2.6,-3.75);put(q,G.k,M.iron,[0,-.25,0],[.16,.6,.16],[PI,0,0]);put(q,tor(.17,.03),M.gold,[0,.04,0],1,[PI/2,0,0]);const c=put(q,geo('cry'),new THREE.MeshStandardMaterial({color:SHARED.accent,emissive:SHARED.accent,emissiveIntensity:1.3}),[0,.32,0],[.15,.32,.15]);c.castShadow=false;torch.push({c,l:{}})}
@@ -302,7 +248,7 @@ function buildMaze(){grid=Array.from({length:MN},()=>Array(MN).fill(1));const st
 const clouds=[];for(let i=0;i<22;i++){const q=grp(yard);for(let k=0;k<4;k++){const m=put(q,G.s,mat('#ffffff',{roughness:1,emissive:'#bfe6f7',emissiveIntensity:.35}),[(k-1.5)*1.3,k%2*.4,k%3*.3],[1.3,.9-k%2*-.25,1]);m.castShadow=m.receiveShadow=false}clouds.push(q)}
 
 /* ---------- actors and particles ---------- */
-const hero=makeHero(),guard=makeGuard(),dragon=makeDragon();sc.add(hero,guard,dragon);
+const hero=makeHero(),guard=makeGuard(),dragon=makeEmber();sc.add(hero,guard,dragon);
 const N=420,pm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial(),N);pm.frustumCulled=false;pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);sc.add(pm);const parts=[],dum=new THREE.Object3D(),col=new Color();for(let i=0;i<N;i++){dum.scale.setScalar(0);dum.updateMatrix();pm.setMatrixAt(i,dum.matrix);pm.setColorAt(i,col)}
 function spark(p,v,c,l=.7,s=.05,gr=0){if(parts.length<N)parts.push({p:p.clone?p.clone():new V3(...p),v:new V3(...v),c,l,s,g:gr,t:0})}
 function burst(p,n,cs,v=3,s=.06,gr=5){if(calm)n=n/3|0;for(let i=0;i<n;i++){const a=rnd(0,TAU),y=rnd(-1,1),q=rnd(.3,1)*v,r=Math.sqrt(1-y*y);spark(p,[Math.cos(a)*r*q,y*q+v*.25,Math.sin(a)*r*q],cs[i%cs.length],rnd(.5,1.2),s*rnd(.5,1.4),gr)}}
@@ -318,11 +264,11 @@ function view(n,cut){const [p,l]=VIEW[n],k=cam.aspect<.8?1.16:1;toL.set(...l);to
 function reset(){Object.assign(a,{hero:[0,2.2],heroMood:'happy',arm:.5,lit:0,guardX:9,guardWalk:0,guardArm:0,gmouth:0,flee:0,drFlap:1,gate:0,opening:0,eyes:'open',sit:0,fall:0,bucket:0,dizzy:0,key:1,bucketY:0,booksT:0,cuff:null,guardZ:0,gface:-PI/2,face:PI/2,walk:0,swing:9,inv:0,slam:0,fallen:0,up:0,sh:0,se:100,sb:0,y:0,vy:0,sl:0,scd:0,sd:[1,0],rage:0,hole:0,mc:0,cr:0,sm:0,mp:[3,1],target:0,drop:0});orbit.visible=false}
 reset();
 function go(s){$("pops").textContent="";scene=s;st=0}
-function hud(){$('lives').innerHTML=Array.from({length:SHARED.lives},(_,i)=>i<lives?HEART:HEART.replace('<svg','<svg class="off"')).join('');$('lives').setAttribute('aria-label',lives+' lives');$('hp').hidden=stage!=='fight';$('hp').innerHTML='You '+Array.from({length:HITS},(_,i)=>`<i class=${i<hp?'on':'off'}></i>`).join('')}
+function hud(){$('lives').innerHTML=Array.from({length:SHARED.lives},(_,i)=>i<lives?HEART:HEART.replace('<svg','<svg class="off"')).join('');$('lives').setAttribute('aria-label',lives+' lives');$('hp').hidden=stage!=='fight';$('hp').innerHTML=`You <i><b style="width:${hp/HITS*100}%"></b></i>`}
 const pv=new V3();function say(s,p,big){pv.set(...p).project(cam);const e=document.createElement('div');e.className='pop'+(big?' big':'');e.textContent=s;e.style.left=clamp(pv.x*50+50,12,88)+'%';e.style.top=clamp(50-pv.y*50,14,80)+'%';$('pops').append(e);setTimeout(()=>e.remove(),1600)}
 const hit=(n,c='#fff')=>{shake=calm?0:n;flash=calm?.15:.6;$('flash').style.background=c};
 function hint(s,c=''){const h=$('hint');h.hidden=!s;if(s&&h.textContent!==s)h.textContent=s;if(h.className!==c)h.className=c}
-let sent=false;function card(art,h,p,b,f,cls='',res){sent=false;$('cont').hidden=!res;$('cont').textContent='Continue';$('cont').onclick=()=>{if(sent)return;sent=true;$('cont').textContent='On to the next part!';window.parent.postMessage({type:'academy:done',game:'dragon-jail-escape',...res},'*')};$('art').innerHTML=art;$('art').className=cls;$('ch').textContent=h;$('cp').textContent=p;$('go').textContent=b;$('card').hidden=false;cardGo=f;hint('');$('go').focus({preventScroll:true})}
+let sent=false;function card(art,h,p,b,f,cls='',res){sent=false;$('cont').hidden=!res;$('cont').textContent='Continue';$('cont').onclick=()=>{if(sent)return;sent=true;$('cont').textContent='On to the next part!';window.parent.postMessage({type:'academy:done',game:'dragon-jail-escape',...res},'*')};$('art').innerHTML=art;$('art').className=cls;$('ch').textContent=h;$('cp').textContent=p;$('go').textContent=b;$('card').hidden=false;cardGo=f;if(window.AcademyJoined&&res){$('cont').hidden=true;if(res.completed){$('go').textContent='Continue';cardGo=()=>$('cont').onclick()}}hint('');$('go').focus({preventScroll:true})}
 $('go').onclick=()=>{if(!cardGo)return;const f=cardGo;cardGo=null;$('card').hidden=true;$('go').blur();audio();f()};
 function foe(n){$('shield').hidden=n==null;if(n==null)$('hp').hidden=true;$('foe').hidden=n==null;if(n!=null)$('foebar').style.width=n/HP*100+'%'}
 const HP=36;let hp=5;const HITS=6;

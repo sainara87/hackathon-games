@@ -402,13 +402,13 @@ function heroPose(f) {
   const to = { dodge: ['roll', 4], block: ['block', 4], calm: ['reach', 10], stun: ['hurt', 3], ko: ['hurt', 6], ride: ['ride', 1], cheer: ['cheer', 20] }[f.state];
   return to ? mixPose(P.idle, P[to[0]], t / to[1]) : P.idle;
 }
-const HERO = { plain: true, main: '#5cc4f2', deep: '#2583bd', glow: ACCENT, lit: 0.55, steel: '#d5dde2', skin: '#d79a6a', weapon: 'sword', shield: 'star', helm: 'crest', cape: true };
+const HERO = { shared: true, plain: true, main: '#5cc4f2', deep: '#2583bd', glow: ACCENT, lit: 0.55, steel: '#d5dde2', skin: '#d79a6a', weapon: 'sword', shield: 'star', helm: 'crest', cape: true };
 const WARRIORS = [
   { main: '#4b2338', deep: '#2b1620', glow: '#c9973f', lit: 0, steel: '#5b6069', skin: '#b97a52', weapon: 'axe', helm: 'horns', beard: '#3a2218', bulk: 1.16, plate: true },
   { main: '#3d4a2c', deep: '#232b1c', glow: '#a9793a', lit: 0, steel: '#8b7a5a', skin: '#8a5a3c', weapon: 'spear', shield: 'round', helm: 'closed', bulk: 1, plate: true, cape: true },
   { main: '#7c2a1d', deep: '#3a1613', glow: '#b9bec6', lit: 0, steel: '#3f444d', skin: '#c98f68', weapon: 'mace', shield: 'round', helm: 'skull', beard: '#17110f', bulk: 1.08, plate: true }
 ];
-function createFighter(o) {
+function createFighter(o, Look) {
   const g = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(); g.add(body); body.add(torso);
   const skin = mat(o.skin), blue = mat(o.main, 0.55), deep = o.plain ? blue : mat(o.deep, 0.6), steel = mat(o.steel, 0.32, 0.75), leather = mat('#6b4028'), glow = mat(o.glow, 0.4, o.lit ? 0 : 0.6, { emissive: o.glow, emissiveIntensity: o.lit });
   const both = c => { c.side = THREE.DoubleSide; return c; };
@@ -455,6 +455,15 @@ function createFighter(o) {
   }
   const trail = mesh(new THREE.RingGeometry(0.85, 1.45, 32, 1, 0, 2.3), new THREE.MeshBasicMaterial({ color: o.lit ? ACCENT : '#ff7a4a', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), g); trail.castShadow = trail.receiveShadow = false;
   const streak = mesh(new THREE.ConeGeometry(0.16, 2.1, 12, 1, true), trail.material.clone(), g, -0.05, 1.33, 1.9); streak.rotation.x = Math.PI / 2; streak.castShadow = streak.receiveShadow = false;
+  // The gladiator wears the shared pieces that every level uses (../shared/look.js); the skeleton below only moves them.
+  const J = o.shared ? { x: 0.368, y: 0.57, up: 0.331, fore: 0.285 } : { x: 0.31, y: 0.5, up: 0.31, fore: 0.3 }, own = o.shared && Look.hero(), FWD = V(0, 0, 1);
+  if (own) {
+    const k = 0.92; body.traverse(m => { if (m.isMesh && m !== cape) m.visible = false; });
+    head.position.y = 0.94 * k; Look.hang(head, own.head, { turn: true, scale: k }); Look.hang(torso, own.torso, { turn: true, scale: k, keep: [head, cape] }).position.y = -0.88 * k;
+    Look.hang(sword, own.sword, { scale: k }); Look.hang(shield, own.shield).rotation.set(Math.PI / 2, -Math.PI / 2, 0); cape.material = own.cape;
+    for (const a of [own.right, own.left]) { body.add(a.upper, a.fore); a.upper.scale.setScalar(k); a.fore.scale.setScalar(k); }
+    for (const l of [own.legL, own.legR]) { body.add(l.thigh, l.shin); l.thigh.scale.set(k, 1.1, k); l.shin.scale.set(k, 1.12, k); }
+  }
   const hurtable = []; g.traverse(m => { if (m.isMesh && m.material.emissive && !hurtable.includes(m.material)) { m.material.userData.e = m.material.emissive.clone(); m.material.userData.i = m.material.emissiveIntensity; hurtable.push(m.material); } });
 
   let cur = POSES.idle;
@@ -469,7 +478,8 @@ function createFighter(o) {
     torso.position.set(0, hip + base, 0); torso.rotation.set(lean, p.tw, 0); torso.updateMatrix(); head.rotation.set(-lean * 0.8, -p.tw * 0.8, 0);
     const local = (x, y, z) => V(x, y, z).applyMatrix4(torso.matrix);
     [[-1, p.hr], [1, p.hl]].forEach(([s, h], i) => {
-      const a = local(s * 0.31, 0.5, 0), swing = run ? Math.sin(w) * 0.18 * s : 0, b = V(h[0], h[1] + base + breathe - p.low * 0.4, h[2] + swing), e = bend(a, b, 0.31, 0.3, V(s * 0.7, -0.8, -0.5)), A = arm[i];
+      const a = local(s * J.x, J.y, 0), swing = run ? Math.sin(w) * 0.18 * s : 0, b = V(h[0], h[1] + base + breathe - p.low * 0.4, h[2] + swing), e = bend(a, b, J.up, J.fore, V(s * 0.7, -0.8, -0.5)), A = arm[i];
+      if (own) { const q = i ? own.left : own.right; Look.span(q.upper, a, e, FWD); Look.span(q.fore, e, b, FWD); }
       stretch(A.u, a, e); stretch(A.f, e, b); A.s.position.copy(a); A.e.position.copy(e); A.h.position.copy(b);
       if (i === 0) { sword.position.copy(b); sword.quaternion.setFromUnitVectors(UP, V(...p.sd).normalize()); }
       else { shield.position.copy(b).add(V(0.02, 0, 0.1)); shield.rotation.set(0, f.state === 'block' ? 0 : 0.5, 0); }
@@ -480,6 +490,7 @@ function createFighter(o) {
       if (air) b = V(s * 0.15, 0.32, i ? 0.22 : -0.18); if (f.state === 'dodge') b = V(s * 0.12, -0.45, 0.3); if (ride) b = V(s * 0.62, 0.35, 0.25);
       if (/slash|heavy|block/.test(f.state)) b.z *= 2;
       const k = bend(a, b, 0.45, 0.45, V(s * (ride ? 0.8 : 0.1), 0, 1)); stretch(L.u, a, k); stretch(L.f, k, b); L.k.position.copy(k); L.b.position.copy(b).add(V(0, -0.045, 0.05));
+      if (own) { const q = i ? own.legL : own.legR; Look.span(q.thigh, a, k, FWD); Look.span(q.shin, k, b, FWD); }
     });
     const pos = cape.geometry.attributes.position, blow = ride ? 0.9 : run * 0.45 + (f.state === 'dodge' ? 0.3 : 0) + 0.12;
     for (let i = 0; i < pos.count; i++) { const x = capeRest[i * 3], y = capeRest[i * 3 + 1], u = 0.5 - y / 0.95; pos.setXYZ(i, x * (1 + u * 0.35), y + blow * u * u * 0.4, -u * 0.12 - blow * u * u * 0.8 + Math.sin(time / 9 + u * 5 + x * 4) * 0.05 * u * (1 + blow) - x * x * 0.3); } pos.needsUpdate = true; cape.geometry.computeVertexNormals();
@@ -498,115 +509,6 @@ function createWarrior(kind) {
     w.group.visible = !(f.state === 'ko' && f.t >= 60); w.group.position.set(f.x, f.y, f.z); w.group.rotation.set(0, f.ang, 0);
     w.update(f.state === 'strike' ? Object.assign({}, f, { state: as, t }) : f, time + kind * 31, true, flash);
   } };
-}
-
-/* ================= DRAGON: one smooth skin from tail to skull =============== */
-const HIDE = '#c8412f', HIDE2 = '#e8714a', BELLY = '#f2d9a6', DARK = '#7c2430', WEB = '#f0a03c', HORN = '#f6e7c6';
-function createDragon() {
-  const g = new THREE.Group(), hide = mat(HIDE, 0.55), dark = mat(DARK, 0.6), horn = mat(HORN, 0.4), fin = mat(WEB, 0.6, 0, { side: THREE.DoubleSide });
-  const RINGS = 60, SEG = 18, geo = new THREE.BufferGeometry(), pos = new Float32Array((RINGS + 1) * (SEG + 1) * 3), col = new Float32Array(pos.length), idx = [];
-  const c1 = new THREE.Color(HIDE), c2 = new THREE.Color(BELLY), c3 = new THREE.Color(DARK), cc = new THREE.Color();
-  for (let r = 0; r <= RINGS; r++) for (let s = 0; s <= SEG; s++) {
-    const up = Math.cos(s / SEG * 6.283); cc.copy(c1); if (up < -0.35) cc.lerp(c2, clamp((-0.35 - up) * 5, 0, 1)); else if (up > 0.8) cc.lerp(c3, (up - 0.8) * 3);
-    if (up < -0.5 && r % 3 === 0) cc.multiplyScalar(0.84); cc.toArray(col, (r * (SEG + 1) + s) * 3);
-    if (r < RINGS && s < SEG) { const a = r * (SEG + 1) + s, b = a + SEG + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx);
-  const skinMat = mat('#ffffff', 0.55, 0, { vertexColors: true }), skin = mesh(geo, skinMat, g); skin.frustumCulled = false;
-  const RAD = [0.04, 0.17, 0.38, 0.78, 1.0, 0.86, 0.5, 0.36, 0.33], curve = new THREE.CatmullRomCurve3(RAD.map(() => V(0, 0, 0)), false, 'centripetal');
-  const spikes = []; for (let i = 0; i < 24; i++) { const s = mesh(new THREE.ConeGeometry(0.13, 0.42, 5), fin, g); s.scale.z = 0.5; spikes.push(s); }
-  const leaf = mesh(new THREE.OctahedronGeometry(0.42), fin, g); leaf.scale.set(1, 0.18, 1.5);
-  // Head
-  const head = new THREE.Group(); g.add(head);
-  const skull = mesh(new THREE.SphereGeometry(0.42, 24, 18), hide, head); skull.scale.set(0.95, 0.85, 1.1);
-  const snout = mesh(new THREE.SphereGeometry(0.3, 22, 16), hide, head, 0, -0.03, 0.55); snout.scale.set(0.9, 0.62, 1.55);
-  const nose = mesh(new THREE.SphereGeometry(0.2, 18, 12), mat(HIDE2, 0.55), head, 0, 0.05, 0.86); nose.scale.set(1.05, 0.55, 0.8);
-  const jaw = new THREE.Group(); jaw.position.set(0, -0.16, 0.1); head.add(jaw); const chin = mesh(new THREE.SphereGeometry(0.27, 20, 14), mat(BELLY, 0.6), jaw, 0, -0.05, 0.42); chin.scale.set(0.85, 0.4, 1.7); const tongue = mesh(new THREE.SphereGeometry(0.16, 14, 10), mat('#d8455a', 0.5), jaw, 0, 0.04, 0.4); tongue.scale.set(0.8, 0.3, 1.8);
-  const eyes = [];
-  for (const s of [-1, 1]) {
-    mesh(new THREE.SphereGeometry(0.035, 8, 8), dark, head, s * 0.09, 0.12, 1.0);
-    for (let i = 0; i < 4; i++) { const t = mesh(new THREE.ConeGeometry(0.035, 0.13, 6), horn, head, s * (0.2 - i * 0.022), -0.19, 0.5 + i * 0.13); t.rotation.x = Math.PI; if (i < 3) mesh(new THREE.ConeGeometry(0.028, 0.1, 6), horn, jaw, s * 0.17, 0.05, 0.42 + i * 0.14); }
-    const h = new THREE.CatmullRomCurve3([V(s * 0.2, 0.24, -0.1), V(s * 0.36, 0.55, -0.38), V(s * 0.5, 0.55, -0.8), V(s * 0.56, 0.24, -0.98), V(s * 0.6, 0.02, -0.8)]);
-    for (let i = 0; i < 12; i++) { const a = h.getPoint(i / 12), b = h.getPoint((i + 1) / 12), m = limb(0.12 - i * 0.0085, 0.115 - i * 0.0085, horn, head); stretch(m, a, b); m.scale.y *= 1.12; }
-    for (let i = 0; i < 3; i++) { const f = mesh(new THREE.ConeGeometry(0.1, 0.5 - i * 0.09, 4), fin, head, s * 0.42, -0.02 - i * 0.14, -0.18); f.scale.z = 0.35; f.rotation.set(-1.2, 0, -s * 0.8); }
-    const eye = new THREE.Group(); eye.position.set(s * 0.3, 0.11, 0.24); eye.rotation.y = s * 0.85; head.add(eye);
-    const white = mesh(new THREE.SphereGeometry(0.13, 18, 14), mat('#ffd34a', 0.25, 0, { emissive: '#ff9d1e', emissiveIntensity: 0.45 }), eye), pupil = mesh(new THREE.SphereGeometry(0.075, 16, 12), mat('#170d10', 0.15), eye, 0, 0, 0.085), shine = mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), eye, 0.03, 0.045, 0.15), lid = mesh(new THREE.SphereGeometry(0.147, 18, 12, 0, 6.283, 0, 1.57), hide, eye);
-    eyes.push({ white, pupil, shine, lid, s });
-  }
-  const throat = new THREE.PointLight('#ff8a2a', 0, 9, 1.6); throat.position.set(0, -0.1, 1.1); head.add(throat);
-  const collar = mesh(new THREE.TorusGeometry(0.5, 0.1, 12, 28), mat('#5d6570', 0.4, 0.8), g);
-  // Legs: front pair, then back pair
-  const legs = []; for (const [s, z] of [[-1, 0.95], [1, 0.95], [-1, -1.15], [1, -1.15]]) {
-    const back = z < 0, L = { s, z, back, u: limb(0.3, 0.2, hide, g), f: limb(0.19, 0.14, hide, g), th: mesh(new THREE.SphereGeometry(back ? 0.52 : 0.42, 18, 14), hide, g), k: mesh(new THREE.SphereGeometry(0.205, 14, 12), hide, g), foot: new THREE.Group() }; g.add(L.foot);
-    const p = mesh(new THREE.SphereGeometry(0.25, 16, 12), hide, L.foot, 0, 0.02, 0.08); p.scale.set(1, 0.55, 1.35); for (let i = -1; i < 2; i++) { const c = mesh(new THREE.ConeGeometry(0.06, 0.24, 8), horn, L.foot, i * 0.15, -0.03, 0.42); c.rotation.x = 1.45; } legs.push(L);
-  }
-  // Wings: shoulder, elbow, wrist, three finger tips, then where the skin meets the body
-  const SHAPE = {
-    fold: [[0.75, 0.35, -1.1], [0.85, 1.0, 0.15], [0.95, -0.2, -3.1], [0.95, -0.5, -2.6], [0.9, -0.6, -2.0], [0.25, -0.35, -1.6]],
-    up: [[1.4, 1.7, -0.1], [3.0, 2.9, 0.5], [5.4, 4.0, -0.7], [4.9, 2.5, -2.1], [3.3, 1.2, -2.7], [0.3, -0.3, -1.9]],
-    down: [[1.6, -0.1, 0.2], [3.4, -0.7, 0.9], [5.2, -2.5, 0.1], [4.6, -2.4, -1.7], [3.2, -1.7, -2.4], [0.3, -0.4, -1.9]],
-    cover: [[1.5, 0.5, 0.9], [1.5, 1.0, 2.4], [0.1, -0.3, 3.5], [0.2, -1.9, 3.1], [1.0, -2.1, 2.2], [0.5, -0.5, -1.0]]
-  };
-  const wings = [-1, 1].map(s => {
-    const wg = new THREE.BufferGeometry(), wp = new Float32Array(7 * 3); wg.setAttribute('position', new THREE.BufferAttribute(wp, 3)); wg.setIndex([0, 1, 6, 1, 5, 6, 1, 2, 5, 2, 4, 5, 2, 3, 4]);
-    const m = mesh(wg, fin, g); m.frustumCulled = false; const bones = [[0, 1, 0.13], [1, 2, 0.1], [2, 3, 0.055], [2, 4, 0.05], [2, 5, 0.05]].map(([a, b, r]) => ({ a, b, m: limb(r, r * 0.55, dark, g) })), claw = mesh(new THREE.ConeGeometry(0.07, 0.35, 8), horn, g);
-    return { s, wg, bones, claw };
-  });
-  const mats = [skinMat, hide, fin, dark]; const st = { hx: 0, hy: 3.5, hz: 2.9, pitch: 0, jaw: 0, low: 0, up: 0, down: 0, cover: 0, tuck: 0, tail: 0, lid: 0.35, big: 0 };
-
-  function want(d, time, trust, bond) {
-    const t = d.t, wave = Math.sin(time / 26), p = { hx: 0, hy: 3.45 + wave * 0.07, hz: 2.75, pitch: 0.15, jaw: 0.04, low: wave * 0.03, up: 0.06, down: 0, cover: 0, tuck: 0, tail: 0, lid: 0.35, big: 0, k: 0.18 };
-    if (bond) { const u = trust / 100; p.hy -= u * 1.0; p.hz += u * 0.3; p.lid = lerp(0.3, 0, u * 2); p.big = clamp(u * 2 - 0.4, 0, 1); }
-    const a = RULES[d.state], k = a ? t - a.start : 0;
-    if (d.state === 'bite') { if (k < -3) Object.assign(p, { hy: 3.9, hz: 1.7, jaw: 0.55, up: 0.25, pitch: 0.1 }); else if (k < 9) Object.assign(p, { hy: 1.25, hz: 4.1, jaw: k < 2 ? 0.6 : 0.02, pitch: 0.15, low: 0.2, k: 0.55 }); }
-    else if (d.state === 'fire') { if (k < 0) Object.assign(p, { hy: 4.1, hz: 1.5, jaw: 0.12, up: 0.6, pitch: -0.35 }); else if (k < a.active) Object.assign(p, { hy: 2.5, hz: 3.4, jaw: 0.65, up: 0.45, pitch: 0.28, low: 0.12, k: 0.4 }); }
-    else if (d.state === 'gust') { Object.assign(p, { hy: 3.7, hz: 2.2, k: 0.35 }); if (k < 0) p.up = 1; else if (k < 16) { p.down = 1; p.up = 0; } }
-    else if (d.state === 'tail') { p.tail = k < 0 ? -1.1 : k < 14 ? lerp(-1.1, 1.6, k / 8) : 0; p.tail = Math.min(1.6, p.tail); p.low = 0.15; p.up = 0.25; p.k = k < 0 ? 0.15 : 0.5; p.hx = p.tail * 0.5; }
-    else if (d.state === 'guard') Object.assign(p, { cover: 1, hy: 2.4, hz: 2.2, low: 0.2, k: 0.4 });
-    else if (d.state === 'leap') { const f = Math.sin(t / 5); Object.assign(p, { up: Math.max(0, f), down: Math.max(0, -f), tuck: 1, k: 0.4 }); }
-    else if (d.state === 'stun') Object.assign(p, { hy: 2.1 + wave * 0.1, hz: 3.1, hx: Math.sin(t / 9) * 0.35, jaw: 0.3, low: 0.2, lid: 0.8 });
-    else if (d.state === 'sleep') Object.assign(p, { hy: 0.42 + wave * 0.04, hz: 3.7, hx: 0.5, pitch: 0.05, jaw: 0, low: 0.95 + wave * 0.05, down: 0.1, lid: 1, k: 0.2 });
-    else if (d.state === 'down') Object.assign(p, { hy: 0.42, hz: 3.9, pitch: 0.05, jaw: 0, low: 0.95, down: 0.35, up: 0.1, lid: t > 175 ? 0.15 : 1, big: 1, k: 0.09 });
-    else if (d.state === 'calm') Object.assign(p, { hy: 1.55 + wave * 0.05, hz: 2.55, pitch: 0.1, low: 0.3, lid: t > 30 && t < 110 ? 1 : 0, big: 1, tail: Math.sin(time / 12) * 0.35, k: 0.08 });
-    else if (d.state === 'fly') { const f = Math.sin(time / 11); Object.assign(p, { up: Math.max(0, f), down: Math.max(0, -f), tuck: 1, hy: 2.9 - f * 0.1, hz: 3.4, low: f * 0.18, lid: 0, big: 1, k: 0.5 }); }
-    return p;
-  }
-  function update(d, time, trust, bond, chained, flash) {
-    const p = want(d, time, trust, bond); for (const k in st) st[k] += (p[k] - st[k]) * p.k;
-    const y = 1.72 - st.low, fly = st.tuck, sway = (u, amt) => Math.sin(time / 17 - u * 1.6) * amt + st.tail * u * u * 2.4;
-    const T = curve.points, Hd = V(st.hx, st.hy, st.hz);
-    T[0].set(sway(1.35, 0.55), lerp(0.42, 1.3, fly) + 0.15 * Math.sin(time / 21), -5.6 + Math.abs(st.tail) * 1.4); T[1].set(sway(1.0, 0.4), lerp(0.45, 1.4, fly), -4.2 + Math.abs(st.tail) * 0.6); T[2].set(sway(0.5, 0.15), y * 0.72, -2.7);
-    T[3].set(0, y + 0.02, -1.3); T[4].set(0, y, 0); T[5].set(0, y + 0.18, 1.1); T[6].set(st.hx * 0.3, lerp(y + 0.18, st.hy, 0.52) + 0.08, lerp(1.1, st.hz, 0.5) + 0.32); T[7].set(st.hx * 0.8, st.hy - 0.1, st.hz - 0.42); T[8].set(st.hx, st.hy, st.hz + 0.02);
-    const F = V(0, 0, 0), S = V(0, 0, 0), U = V(0, 0, 0), P = V(0, 0, 0); let n = 0, sp = 0;
-    for (let r = 0; r <= RINGS; r++) {
-      const u = r / RINGS, q = u * (RAD.length - 1), i = Math.min(RAD.length - 2, Math.floor(q)), f = q - i, sm = f * f * (3 - 2 * f), rad = lerp(RAD[i], RAD[i + 1], sm);
-      curve.getPoint(u, P); curve.getTangent(u, F); S.crossVectors(UP, F).normalize(); U.crossVectors(F, S);
-      for (let s = 0; s <= SEG; s++) { const a = s / SEG * 6.283, x = Math.sin(a) * rad * 0.92, h = Math.cos(a) * rad; pos[n++] = P.x + S.x * x + U.x * h; pos[n++] = P.y + S.y * x + U.y * h; pos[n++] = P.z + S.z * x + U.z * h; }
-      if (r > 2 && r < RINGS - 3 && r % 2 === 1 && sp < spikes.length) { const k = spikes[sp++], big = 0.55 + rad * 0.75; k.position.copy(P).addScaledVector(U, rad + 0.1 * big); k.quaternion.setFromUnitVectors(UP, tmp.copy(U).addScaledVector(F, -0.7).normalize()); k.scale.set(0.5 * big, big, big); }
-      if (r === 0) { leaf.position.copy(P); leaf.rotation.set(-0.1, Math.atan2(F.x, F.z), 0); }
-      if (r === 49) { collar.position.copy(P); collar.quaternion.setFromUnitVectors(V(0, 0, 1), F); collar.visible = chained; collar.scale.setScalar(rad / 0.46); }
-    }
-    while (sp < spikes.length) spikes[sp++].visible = false;
-    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
-    head.position.copy(Hd); head.rotation.set(st.pitch, st.hx * 0.35, 0); jaw.rotation.x = st.jaw;
-    const blink = time % 210 < 7 ? 1 : 0;
-    for (const e of eyes) { const l = Math.max(st.lid, blink), b = st.big; e.lid.rotation.set(lerp(-0.9, 1.35, l), 0, -e.s * 0.35 * (1 - b)); e.pupil.scale.set(lerp(0.42, 1.2, b), lerp(1.15, 1.2, b), 0.75); e.white.scale.setScalar(lerp(1, 1.12, b)); e.pupil.visible = e.shine.visible = l < 0.85; }
-    for (const L of legs) {
-      const a = V(L.s * 0.62, y - 0.12, L.z), q = d.walk * 0.13 + (L.s > 0 ? Math.PI : 0) + (L.back ? Math.PI : 0), m = d.pace; let b = V(L.s * (0.82 + st.low * 0.35), 0.16 + Math.max(0, Math.cos(q)) * 0.3 * m, L.z + 0.12 + Math.sin(q) * 0.38 * m);
-      b.lerp(V(L.s * 0.6, y - 1.05, L.z - 0.75), fly); const k = bend(a, b, 0.86, 0.82, V(L.s * 0.35, 0, L.back ? 1 : -1));
-      stretch(L.u, a, k); stretch(L.f, k, b); L.th.position.copy(a); L.th.scale.set(0.75, 1.1, 1); L.k.position.copy(k); L.foot.position.copy(b); L.foot.rotation.x = fly * 0.8;
-    }
-    for (const w of wings) {
-      const root = V(w.s * 0.5, y + 0.72, 0.75), pts = [root], total = st.up + st.down + st.cover, f = Math.max(0, 1 - total), norm = f + total;
-      for (let i = 0; i < 6; i++) { const v = [0, 1, 2].map(c => (SHAPE.fold[i][c] * f + SHAPE.up[i][c] * st.up + SHAPE.down[i][c] * st.down + SHAPE.cover[i][c] * st.cover) / norm); pts.push(V(root.x + v[0] * w.s, root.y + v[1], root.z + v[2])); }
-      pts.forEach((v, i) => v.toArray(w.wg.attributes.position.array, i * 3)); w.wg.attributes.position.needsUpdate = true; w.wg.computeVertexNormals();
-      for (const b of w.bones) stretch(b.m, pts[b.a], pts[b.b]); w.claw.position.copy(pts[2]).add(V(0, 0.15, 0));
-    }
-    const glow = d.state === 'fire' ? (d.t < RULES.fire.start ? d.t / RULES.fire.start : d.t < RULES.fire.start + RULES.fire.active ? 2 : 0) : 0; throat.intensity = glow * 14;
-    for (const m of mats) { m.emissive.set(flash > 1 ? '#ffffff' : '#000000'); m.emissiveIntensity = flash > 1 ? 0.55 : 0; }
-    g.updateMatrixWorld(true);
-  }
-  return { group: g, update, mouth: () => head.localToWorld(V(0, -0.12, 1.1)), collar: () => collar.getWorldPosition(V(0, 0, 0)), aim: () => V(0, -0.22, 1).transformDirection(head.matrixWorld), seat: () => g.localToWorld(V(0, 1.72 - st.low + 0.02, 0.1)), headAt: () => head.getWorldPosition(V(0, 0, 0)) };
 }
 
 /* ================= PLACES: the dungeon pit and the open sky ================= */
@@ -754,12 +656,13 @@ function createSound(on, withMusic = true) {
 
 /* ================= CONTROLS ================================================ */
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', KeyC: 'block', KeyQ: 'block', KeyZ: 'slash', KeyX: 'heavy', KeyE: 'dodge', Space: 'jump' }; // a click also attacks
+const AGAIN = window.AcademyJoined ? 'Continue' : 'Play again';
 const TAKE = END.snap + 16; // when the gladiator takes the sword back
-const LEVEL = 'Level 2'; // this game's place in the main game, shown as play starts
+const NAME_2 = 'Gladiator and the Dragon', LEVEL = 'Level 2'; // this game's place in the main game, shown as play starts
 const LEGEND = [['WASD', '← ↑ ↓ →', 'Move'], ['Z', 'or click', 'Slash'], ['X', 'Thrust'], ['C', 'Shield'], ['E', 'Roll'], ['Space', 'Jump']];
 const CSS = `
 .gd3{position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;background:#2b2633;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-.gd3 *{box-sizing:border-box;margin:0}
+.gd3 *{box-sizing:border-box;margin:0}.gd3 .lv-title{pointer-events:none}
 .gd3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
 .gd3 .hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
 .gd3 .hud>div{position:absolute;left:20px;bottom:64px;width:min(320px,60%)}.gd3 .hud>div+div{left:50%;top:14px;bottom:auto;width:min(820px,86%);transform:translateX(-50%);text-align:center}
@@ -794,7 +697,7 @@ function mount(host, options) {
   const cv = renderer.domElement; cv.tabIndex = 0; cv.setAttribute('aria-label', 'Dungeon arena'); el.append(cv);
   const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); if (coarse) el.classList.add('touch');
   const hud = make('div', 'hud', el), bars = ['Gladiator', 'Dragon'].map(n => { const d = make('div', '', hud), name = make('b', '', d, n), hp = make('i', '', make('div', 'bar', d)), st = make('i', '', make('div', 'bar thin', d)); return { name, hp, st }; });
-  const big = make('div', 'big', el), h1 = make('h1', '', big), sub = make('p', '', big), say = make('div', 'say', el), keysBar = make('div', 'keys', el), goBtn = make('button', 'go', el); goBtn.type = 'button';
+  const big = make('div', 'big lv-title', el), h1 = make('h1', 'lv-name', big), sub = make('p', 'lv-sub', big), say = make('div', 'say', el), keysBar = make('div', 'keys', el), goBtn = make('button', 'go', el); goBtn.type = 'button';
   for (const row of LEGEND) { const s = make('span', '', keysBar); row.slice(0, -1).forEach(k => make('kbd', '', s, k)); s.append(row[row.length - 1]); }
   const off = [], listen = (t, ev, fn, op) => { t.addEventListener(ev, fn, op); off.push(() => t.removeEventListener(ev, fn, op)); };
   const keys = {}, touch = {}, sound = createSound(!!o.sound, !!o.music);
@@ -820,7 +723,7 @@ function mount(host, options) {
 
   /* ----- scene ----- */
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 420), dungeon = createDungeon(), sky = createSky(), hero = createFighter(HERO), dragon = createDragon(), jailers = [0, 1, 2].map(createWarrior);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 420), dungeon = createDungeon(), sky = createSky(), Look = AcademyLook(THREE, renderer), hero = createFighter(HERO, Look), dragon = Look.ember(RULES), jailers = [0, 1, 2].map(createWarrior);
   dragon.group.scale.setScalar(1.2); // it is the boss
   scene.add(dungeon.group, sky.group, hero.group, dragon.group, ...jailers.map(j => j.group)); const fog = new THREE.Fog('#3a3346', 16, 44); scene.fog = fog; scene.background = new THREE.Color('#a9ddf3');
   const hemi = new THREE.HemisphereLight('#cfeaf6', '#7a5c48', 1.15), sun = new THREE.DirectionalLight('#eafaff', 2.6); sun.position.set(3, 16, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 }); scene.add(hemi, sun, sun.target);
@@ -839,7 +742,7 @@ function mount(host, options) {
   function showSky(v) { skyT = 0; if (v) planted.visible = false; nums.forEach(n => n.e.remove()); nums = []; sky.group.visible = v; dungeon.group.visible = !v; scene.fog = v ? null : fog; hemi.intensity = v ? 1.9 : 1.15; snapCam = true; for (const q of pool) { q.life = 0; q.s.visible = false; } }
   function start() { reset(); mode = 'play'; }
   const result = tamed => ({ tamed, falls: sim.falls, seconds: Math.round(sim.frames / 60) });
-  function press(a) { if (paused || a !== 'slash') return; if (mode === 'title') { sound.play({ type: 'start' }); start(); } else if (sim.phase === 'end' && sim.pt > 90) { reset(); mode = 'title'; } }
+  function press(a) { if (paused || a !== 'slash') return; if (mode === 'title') { sound.play({ type: 'start' }); start(); } else if (sim.phase === 'end' && sim.pt > 90) { if (window.AcademyJoined) window.parent.postMessage({ type: 'gladiator:continue' }, '*'); /* on to the next level */ else { reset(); mode = 'title'; } } }
   function setPaused(v) { if (mode === 'play' && sim.phase !== 'end') { paused = v; for (const a of ACTIONS) keys[a] = touch[a] = false; } }
   const typing = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   listen(window, 'keydown', e => {
@@ -979,9 +882,9 @@ function mount(host, options) {
     const p = sim.phase, k = sim.pt, h = sim.hero, d = sim.dragon, play = mode === 'play', bond = sim.act === 'bond' && p !== 'turn', flying = sky.group.visible; let a = '', b = '', line = '', go = '';
     hud.style.opacity = play && /guards|fight|bond|turn|fallen/.test(p) ? 1 : 0; hud.classList.toggle('bond', bond); put(bars[1].name, bond ? 'Trust' : sim.act === 'guards' ? 'Warriors' : 'Dragon'); show(bars[1].st.parentNode, sim.act !== 'guards');
     bars[0].hp.style.width = lag[0] + '%'; bars[0].st.style.width = h.st + '%'; bars[1].hp.style.width = (bond ? sim.trust : lag[1]) + '%'; bars[1].st.style.width = d.st + '%';
-    if (!play) { a = 'Gladiator'; b = 'and the Dragon'; go = 'Play'; }
+    if (!play) { a = LEVEL; b = NAME_2; go = 'Play'; }
     else if (paused) { a = 'Paused'; go = 'Resume'; }
-    else if (p === 'intro') { a = LEVEL; line = 'Three warriors guard the dragon. Beat them to reach it.'; }
+    else if (p === 'intro') { a = LEVEL; b = NAME_2; line = 'Three warriors guard the dragon. Beat them to reach it.'; }
     else if (p === 'guards' && k < 50) a = 'Fight!';
     else if (p === 'wake' && k > 40) line = k < 100 ? 'The dragon wakes.' : 'It guards the only way out. Defeat it.';
     else if (p === 'fight' && k < 70) a = 'Boss battle!';
@@ -989,8 +892,8 @@ function mount(host, options) {
     else if (p === 'bond' && (sim.trust < 22 || k < 220)) line = coarse ? 'Stand close and hold Calm.' : 'Stand close and hold Z or click to calm it.';
     else if (p === 'fallen' && k > 50) { a = 'You fall'; go = 'Rise again'; }
     else if (p === 'tamed' && !flying) { line = k < 85 ? 'The dragon trusts you.' : k < END.snap ? `You name the dragon ${NAME}.` : k < TAKE + 20 ? `${NAME}'s chain breaks.` : k < END.mount ? 'You take back your sword.' : k < END.rise + 40 ? `Climb on, ${NAME} is ready to fly.` : ''; if (k >= 85 && k < END.snap) a = NAME; }
-    else if (flying && skyT > 50) { a = 'You win!'; b = `You and ${NAME} escaped together.`; if (p === 'end' && k > 90) go = 'Play again'; }
-    else if (p === 'end' && !flying) { a = 'You win!'; b = `You tamed ${NAME}.`; if (k > 90) go = 'Play again'; }
+    else if (flying && skyT > 50) { a = 'You win!'; b = `You and ${NAME} escaped together.`; if (p === 'end' && k > 90) go = AGAIN; }
+    else if (p === 'end' && !flying) { a = 'You win!'; b = `You tamed ${NAME}.`; if (k > 90) go = AGAIN; }
     put(h1, a); put(sub, b); put(say, line); put(goBtn, go); show(goBtn, !!go); show(keysBar, !(play && /tamed|end/.test(p))); pad.style.visibility = play && !go && /guards|fight|bond/.test(p) ? 'visible' : 'hidden';
     nums = nums.filter(n => { n.t++; const q = n.p.clone().add(V(0, n.t * 0.012, 0)).project(camera); n.e.style.transform = `translate(${(q.x + 1) / 2 * el.clientWidth}px,${(1 - q.y) / 2 * el.clientHeight}px) translate(-50%,-50%)`; n.e.style.opacity = q.z > 1 ? 0 : Math.min(1, (50 - n.t) / 15); if (n.t < 50) return true; n.e.remove(); return false; });
   }

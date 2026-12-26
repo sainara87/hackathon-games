@@ -66,6 +66,11 @@ function makeSword(c = { blade: 0xBFEAFF, light: 0x00B8E8, power: 1.6, a: 0x00E5
   const h1 = halo(c.a, 2.6, .5), h2 = halo(c.b, 1.2, .3); h1.position.y = .95; h2.position.y = 1; h1.scale.set(1.7, 3.4, 1); h2.scale.set(.8, 2.4, 1); o.add(blade, hilt, h1, h2); return o;
 }
 
+// The hero, the sword and the shield look the same in every level: they come from ../shared/look.js
+const Look = AcademyLook(T, gl);
+// The glowing sword with its tip at the bottom, s times life size, ready to stand in the stone.
+const heroSword = (s, dy) => { const o = new T.Group(), q = Look.sword(); q.rotation.x = Math.PI; q.scale.setScalar(s); q.position.y = dy; o.add(q); return o; };
+
 // The hero: a Roman gladiator, facing away from the camera (toward -z).
 const cloth = new T.MeshLambertMaterial({ vertexColors: true });
 const makeFighter = (look = {}) => {
@@ -118,6 +123,14 @@ const makeFighter = (look = {}) => {
   } };
 };
 const hero = makeFighter(), brother = makeFighter({ brother: true }); brother.o.visible = brother.wood.visible = brother.shield.visible = false;
+{ // Dress the hero's skeleton in the shared pieces
+  const h = Look.hero(), k = .9, hang = (joint, piece, turn = false, keep = []) => Look.hang(joint, piece, { scale: k, turn, keep });
+  hero.head.position.y = 1.82 * k; hang(hero.head, h.head);
+  hang(hero.body, h.torso, false, [hero.head, hero.cape, ...hero.legs.map(l => l.hip), ...hero.arms.map(a => a.sh)]);
+  hero.legs.forEach((l, i) => { const q = i ? h.legR : h.legL; l.hip.position.set((i ? .13 : -.13) * k, .88 * k, 0); l.knee.position.y = -.41 * k; hang(l.hip, q.thigh, false, [l.knee]); hang(l.knee, q.shin); });
+  hero.arms.forEach((a, i) => { const q = i ? h.right : h.left, grip = hero.sword.parent; a.sh.position.set((i ? .4 : -.4) * k, 1.5 * k, 0); a.el.position.y = -.36 * k; hang(a.sh, q.upper, false, [a.el]); hang(a.el, q.fore, false, [grip, hero.shield]); });
+  hero.shield.geometry = new T.BufferGeometry(); hang(hero.shield, h.shield, true); hero.sword.clear(); hero.sword.position.y = 0; hero.sword.scale.setScalar(1); hero.sword.add(heroSword(k, 0)); hero.cape.material = h.cape;
+}
 // The raised shield: the round shield comes forward inside a curved wall of blue light.
 const ward = new T.Mesh(new T.SphereGeometry(1.25, 28, 14, 0, TAU, 0, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })), wardRim = new T.Mesh(new T.TorusGeometry(1.25 * Math.sin(1), .025, 6, 48), ward.material); wardRim.position.z = -1.25 * Math.cos(1); ward.add(wardRim); ward.visible = false; scene.add(ward);
 const shieldRest = { p: hero.shield.position.clone(), q: hero.shield.quaternion.clone() }, sP = new T.Vector3(), sQ = new T.Quaternion(), sQ2 = new T.Quaternion(), faceOut = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(0, 0, -1));
@@ -208,7 +221,7 @@ const clear = (x, z, q) => Math.hypot(x, z) > 6 + q && GLADES.every(g => Math.hy
   for (let i = 0; i < BEASTS; i++) { const k = i < 14 ? GLADES[i % 7] : null, q = k ? { x: k.x + (i < 7 ? 11.5 : -11.5), z: k.z + 3 } : open(24, .8), m = new T.Group(), b = mesh(G.beast), h = halo(0xC04BFF, 2.6, .35); h.position.y = .6; m.add(b, h); m.body = b; g.add(m); W3.beasts.push({ home: q, m, kind: "beast" }); }
   W3.coins = new T.InstancedMesh(join([tint(new T.CylinderGeometry(.3, .3, .07, 22), 0xFFC93F, mat4(0, 0, 0, Math.PI / 2)), tor(.28, .035, 0xFFE9A0, mat4(), TAU, 22), box(.07, .26, .1, 0xFFF0B8)]), new T.MeshStandardMaterial({ vertexColors: true, metalness: .25, roughness: .3, emissive: 0xB06A00, emissiveIntensity: .55 }), REWARD); W3.coins.frustumCulled = false; W3.coins.visible = false; g.add(W3.coins);
   // The stone circle and the sword
-  const s = W3.goal = new T.Group(); g.add(s); s.add(mesh(G.rock)); W3.sword = makeSword(); s.add(W3.sword);
+  const s = W3.goal = new T.Group(); g.add(s); s.add(mesh(G.rock)); W3.sword = heroSword(1.9, 1.9); s.add(W3.sword);
   W3.shaft = new T.Mesh(new T.CylinderGeometry(.6, 2.1, 30, 28, 1, true), new T.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: .2, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, fog: false })); W3.shaft.position.y = 15; s.add(W3.shaft); W3.beacon = halo(0x00E5FF, 14, .4); W3.beacon.position.y = 2; s.add(W3.beacon);
   for (let i = 0; i < PILLARS; i++) { const p = mesh(G.column); p.scale.setScalar(1.25); s.add(p); W3.pillars.push(p); }
   scene.background = canvasTex(4, 256, q => { const v = q.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, LOOK.sky[0]); v.addColorStop(.34, LOOK.sky[1]); v.addColorStop(.6, LOOK.sky[2]); v.addColorStop(1, LOOK.sky[2]); q.fillStyle = v; q.fillRect(0, 0, 4, 256); });

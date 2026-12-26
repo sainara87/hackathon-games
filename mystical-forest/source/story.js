@@ -15,7 +15,7 @@ function startStory() {
 }
 function showPage() {
   const q = STORY[page_]; pageT = 0;
-  if (!q) { $("overlay").innerHTML = `<div id="story" class="quest"><div class="card"><h1>Level 1</h1><p>Find the sword</p><button id="storyNext">Continue</button></div></div>`; $("storyNext").onclick = endStory; return; }
+  if (!q) { $("overlay").innerHTML = `<div id="story" class="quest"><div class="lv-title"><h1 class="lv-name">Level 1</h1><p class="lv-sub">Find the sword</p><button id="storyNext">Continue</button></div></div>`; $("storyNext").onclick = endStory; return; }
   if (!$("line")) { $("overlay").innerHTML = `<div id="story"><button id="skip" class="second">Skip story</button><div id="line" aria-live="polite"><b></b><p></p><small></small></div></div>`; $("skip").onclick = e => { e.stopPropagation(); endStory(); }; }
   const l = $("line"); l.children[0].textContent = q.who || ""; l.children[1].textContent = q.text; l.children[2].textContent = touch ? "Tap to continue" : "Press Space to continue"; l.classList.remove("in"); void l.offsetWidth; l.classList.add("in");
 }
