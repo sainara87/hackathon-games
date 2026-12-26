@@ -20,8 +20,8 @@ body{margin:0;background:#2b2633;font:500 17px/1.4 MedievalSharp,fantasy}
 <script src="gladiator-game.js"></script>
 <script>
 {
-  // Optional settings in the address: ?difficulty=easy&autostart=1&escape=0
-  const q = new URLSearchParams(location.search);
+  // Optional settings in the address, after ? or #: difficulty=easy&autostart=1&escape=0
+  const q = new URLSearchParams(location.search || location.hash.slice(1));
   // When this page sits in an iframe, the main game hears what happened through postMessage.
   const tell = (type, result) => { if (window.parent !== window) window.parent.postMessage({ type, result }, '*'); };
   window.game = GladiatorGame.mount(document.getElementById('game'), {

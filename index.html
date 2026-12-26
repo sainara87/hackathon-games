@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gladiator and the Dragon</title>
+<meta name="claude:search" content="A 3D fantasy adventure in four levels. A gladiator finds a glowing sword in a forest, beats warriors and tames the red dragon Ember, breaks out of a jail, then finds the way through a dungeon maze and flies home. Keyboard or touch, with a medieval look.">
 <style>
 html, body { height: 100%; margin: 0; overflow: hidden; background: #04101c; }
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .5s; }
@@ -16,9 +17,9 @@ iframe.on { opacity: 1; }
 // Each level sends a message when it is finished. Add #2, #3 or #4 to the address to start at that level.
 const LEVELS = [
   { title: 'Level 1: Find the sword', page: 'mystical-forest/index.html#joined&items=&coins=0', done: m => m.source === 'magic-academy' && m.type === 'complete' && m.won },
-  { title: 'Level 2: Gladiator and the Dragon', page: 'gladiator-game/index.html?autostart=1&joined=1', done: m => m.type === 'gladiator:continue' },
-  { title: 'Level 3: Dragon jail escape', page: 'dragon-jail-escape/index.html?joined=1', done: m => m.type === 'academy:done' && m.completed },
-  { title: 'Level 4: Final level', page: 'gladiator-maze/index.html?joined=1', done: m => m.type === 'maze:again' } // Play again goes back to level 1
+  { title: 'Level 2: Gladiator and the Dragon', page: 'gladiator-game/index.html#joined&autostart=1', done: m => m.type === 'gladiator:continue' },
+  { title: 'Level 3: Dragon jail escape', page: 'dragon-jail-escape/index.html#joined', done: m => m.type === 'academy:done' && m.completed },
+  { title: 'Level 4: Final level', page: 'gladiator-maze/index.html#joined', done: m => m.type === 'maze:again' } // Play again goes back to level 1
 ];
 let now = 0, frame;
 const tellFull = () => frame.contentWindow.postMessage({ type: 'academy:full-now', on: !!document.fullscreenElement }, '*');
