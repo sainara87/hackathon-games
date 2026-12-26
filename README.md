@@ -1,28 +1,46 @@
-# Gladiator and the Dragon
+# Level 3: Dragon jail escape
 
-A 3D mini game for the dungeon escape room. One player, a few minutes: beat three armored warriors, fight the dragon boss, then tame it to win.
+A 3D browser game, and part 3 of the Magical Academy story. The sky police arrest you for taming a dragon. Steal the key, beat the guard, smash through the wall and escape.
 
-- `gladiator-dragon.html`: the whole game in one file. Open it, or put it in an iframe.
-- `index.html`, `gladiator-game.js`, `three.min.js`: the same game as separate files, for editing.
+## Play it
+
+Download the folder and open `index.html` in a browser. There is nothing to install.
+
+To put it online with GitHub Pages, open the repository's **Settings > Pages**, choose **Deploy from a branch**, then pick your main branch and the `/ (root)` folder. The files in this folder must be at the top level of the repository.
 
 ## Controls
-WASD or arrows move, Z or click slashes, X thrusts, C raises the shield (Q also works), E rolls, Space jumps, Esc pauses, M mutes.
-Once the dragon surrenders, hold Z or click beside it to calm it.
 
-## Plugging it into the main game
-As an iframe:
+| Key | What it does |
+| --- | --- |
+| WASD or arrow keys | Move and fly |
+| Z | Swing the sword, take the key, smash the wall |
+| Space | Jump, and move the story along |
+| E | Slide |
+| C (hold) | Shield, in the guard fight |
 
-    <iframe src="gladiator-dragon.html?autostart=1" allow="fullscreen; autoplay"></iframe>
-    <script>
-      addEventListener('message', e => {
-        if (e.data && e.data.type === 'gladiator:end') { /* dragon tamed, player escaped: carry on */ }
-      });
-    </script>
+On a touch screen, buttons appear instead.
 
-It also sends `gladiator:tamed` when the dragon first trusts you and `gladiator:fall` when you are beaten.
-Music and effects start with the first click or key press (browsers require that) and need no sound files. Pass `music: false` to `mount` if the main game has its own music.
+## Files
 
-Address options: `difficulty=easy|normal|hard`, `autostart=1`, `escape=0` (stop once the chain breaks).
+| File | What is in it |
+| --- | --- |
+| `index.html` | The page and on-screen text |
+| `css/style.css` | How the menus and buttons look |
+| `js/game.js` | The whole game: characters, levels, fight and sounds |
+| `lib/three.min.js` | Three.js, the 3D library |
 
-Or call it from your own page: load `three.min.js` and `gladiator-game.js`, then use
-`GladiatorGame.mount(element, { onEnd(result) { ... } })`. The top of `gladiator-game.js` lists every option.
+## Joining it with the other games
+
+Shared settings (lives, accent color, dragon name) are in `SHARED` at the top of `js/game.js`.
+
+When the player presses the continue button on the last card, the game sends this message to the page that contains it:
+
+```js
+{ type: 'academy:done', game: 'dragon-jail-escape', score, coins: 0, completed }
+```
+
+`score` is 0 to 100. `completed` is `true` after a win and `false` after losing all three lives. This game has no coins, so `coins` is always 0.
+
+## Credits
+
+3D graphics use [Three.js](https://threejs.org), under the MIT license in `lib/LICENSE-three.txt`.
