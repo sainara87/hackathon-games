@@ -1,0 +1,111 @@
+/* Mystical Forest. The theme is blue, so these replace the shared gold colors. */
+:root { --bg: #071433; --panel: #10265A; --line: #0B7FA8; --text: #F2F8FF; --muted: #B4CCF2; --gold: #00E5FF; --accent: #00E5FF; }
+body { background: var(--bg); }
+#overlay { background: radial-gradient(circle, #07143333, #071433CC); }
+#overlay:has(#soon) { background: #071433; }
+#soon { text-align: center; } #soon h1 { font: bold clamp(34px, 6vw, 60px)/1.15 var(--font-title); color: var(--gold); }
+.card { background: #10265AEB; }
+#stage { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#wood { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stage.shake #wood { animation: shake .35s; }
+@keyframes shake { 20% { transform: translate(-9px, 4px); } 45% { transform: translate(8px, -4px); }
+  70% { transform: translate(-5px, 2px); } }
+#trail { position: absolute; top: 14px; left: 50%; width: min(660px, calc(100% - 28px));
+  transform: translateX(-50%); pointer-events: none; text-align: center; }
+#track { position: relative; height: 12px; flex: 1; border-radius: 16px;
+  background: #071433B0; border: 2px solid var(--line); }
+#fill { height: 100%; width: 0; border-radius: 16px; background: var(--accent); }
+#goalMark { position: absolute; right: -30px; top: -12px; font-size: 24px; line-height: 32px; }
+#hint { display: inline-block; margin-top: 12px; padding: 8px 18px; border-radius: 16px;
+  background: #10265AE6; border: 2px solid var(--accent); font-weight: bold; }
+#hint.pop { animation: pop .35s; }
+@keyframes pop { from { transform: scale(.8); opacity: .3; } 60% { transform: scale(1.07); } }
+#gems { position: absolute; left: 14px; bottom: 14px; padding: 6px 14px; border-radius: 16px;
+  background: #10265AE6; border: 2px solid var(--line); font-weight: bold; pointer-events: none; }
+#gems i { display: inline-block; width: 13px; height: 13px; margin-right: 10px; border-radius: 50%;
+  background: #FFC93F; box-shadow: inset 0 0 0 3px #FFE9A0; }
+#banner { position: absolute; top: 34%; left: 0; right: 0; text-align: center; pointer-events: none;
+  opacity: 0; text-shadow: 0 3px 18px #071433, 0 0 4px #071433; }
+#banner b { display: block; font: bold clamp(32px, 6vw, 60px)/1.1 var(--font-title); color: var(--gold); }
+#banner span { font-size: 20px; }
+#banner.show { animation: banner 2.1s both; }
+@keyframes banner { 0% { opacity: 0; transform: translateY(24px); } 14%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) {
+  #stage.shake #wood, #hint.pop { animation: none; }
+  @keyframes banner { 0%, 100% { opacity: 0; } 14%, 78% { opacity: 1; } }
+}
+@media (max-width: 480px) { #hud { gap: 9px; padding: 4px 9px; } #hudName { font-size: 16px; line-height: 1.15; }
+  #hint { font-size: 16px; } }
+#words { position: absolute; top: 30%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0;
+  font: bold 34px var(--font-title); color: #FFF; text-shadow: 0 2px 10px #071433, 0 0 3px #071433; }
+#words.show { animation: words 1.4s both; }
+@keyframes words { 0% { opacity: 0; transform: translateY(16px) scale(.8); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-24px); } }
+#tapSign { position: absolute; left: 50%; bottom: 4%; width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--bg); font-weight: 800; font-size: 24px; pointer-events: none; animation: tapme 1s infinite; }
+#tapSign[hidden] { display: none; }
+@keyframes tapme { 0% { box-shadow: 0 0 0 0 #00E5FFCC; } 100% { box-shadow: 0 0 0 34px #00E5FF00; } }
+/* The game fills the whole screen; the top bar floats over it. */
+#stage { position: fixed; inset: 0; }
+#hud { position: relative; z-index: 5; border: 0; background: linear-gradient(#071433D9, #07143300); padding-bottom: 14px; pointer-events: none; text-shadow: 0 1px 6px #071433; }
+#hud button { pointer-events: auto; background: #10265ACC; }
+#full { padding: 4px 12px; color: var(--text); border: 2px solid var(--line); }
+#trail { top: 66px; }
+html, body { overflow: hidden; }
+#overlay { z-index: 10; }
+@media (min-width: 901px) { #overlay:has(#go) { justify-items: start; padding-left: 9vw; } }
+/* How to play */
+.card h2 { margin: 14px 0 6px; font: bold 22px var(--font-title); }
+.card dl { margin: 0 0 12px; text-align: left; }
+.card dl div { display: grid; grid-template-columns: 178px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid #0B7FA866; }
+.card dd { margin: 0; font-size: 16px; line-height: 1.25; } .card dt { font-size: 14px; color: var(--muted); }
+.card .small { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+kbd { display: inline-block; min-width: 26px; margin: 2px; padding: 3px 7px; border-radius: 7px; text-align: center; font: bold 15px var(--font-body);
+  color: var(--text); background: #071433; border: 1px solid var(--accent); border-bottom-width: 3px; }
+@media (max-width: 480px) { .card { padding: 16px; } .card dl div { grid-template-columns: 124px 1fr; } }
+@media (max-height: 720px) { .card { padding: 14px 22px; } .card p { margin: 6px 0; } .card h1 { font-size: 28px; } }
+/* Touch controls */
+#pad, #bJump, #bSlash, #bThrust, #bShield, #bRoll { display: none; position: absolute; touch-action: none; }
+.touch #pad { display: block; left: 18px; bottom: 26px; width: 128px; height: 128px; border-radius: 50%; background: #071433A0; border: 3px solid var(--accent); }
+#knob { position: absolute; left: 34px; top: 34px; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); }
+.touch #bJump, .touch #bSlash, .touch #bThrust, .touch #bRoll, .touch #bShield { display: block; padding: 0; border-radius: 50%; }
+.touch #bJump { right: 18px; bottom: 26px; width: 92px; height: 92px; } .touch #bSlash { right: 116px; bottom: 22px; width: 72px; height: 72px; font-size: 16px; }
+.touch #bRoll { right: 22px; bottom: 212px; width: 72px; height: 72px; font-size: 16px; } .touch #bShield { right: 110px; bottom: 106px; width: 72px; height: 72px; font-size: 16px; } .touch #bThrust { right: 22px; bottom: 130px; width: 72px; height: 72px; font-size: 16px; }
+.touch #gems { bottom: auto; top: 156px; }
+#banner { padding: 0 20px; }
+.touch #tapSign { bottom: 32%; }
+#tapSign { font-size: 20px; }
+body:has(#overlay:not([hidden]) #go) #stage > :not(canvas), body:has(#soon) #stage > * { visibility: hidden; }
+#hudRound { display: none; }
+#meter { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 16px; text-shadow: 0 1px 6px #071433; }
+#fill { transition: width .3s; }
+#reward { font: bold 22px var(--font-title); color: #FFD45E; }
+/* Opening story */
+#overlay:has(#story) { padding: 0; background: none; cursor: pointer; }
+#story { position: absolute; inset: 0; background: linear-gradient(#030816 0 8%, #03081600 8.1% 55%, #030816E8 82%); }
+#line { position: absolute; left: 50%; bottom: 6%; width: min(760px, calc(100% - 40px)); transform: translateX(-50%); text-align: center; text-shadow: 0 2px 10px #030816; }
+#line b { display: block; min-height: 28px; font: bold 20px var(--font-title); color: var(--gold); }
+#line p { margin: 4px 0 10px; font: clamp(21px, 3.2vw, 30px)/1.3 var(--font-title); min-height: 2.6em; }
+#line small { font-size: 15px; color: var(--muted); }
+#line.in { animation: fadein .7s both; } @keyframes fadein { from { opacity: 0; } }
+#skip { position: absolute; top: 9.5%; right: 14px; background: #10265ACC; }
+#story.quest { display: grid; place-items: center; padding: 16px; background: #03081699; }
+#story.quest dd { font-size: 20px; } #story.quest dt { font: bold 19px var(--font-title); color: var(--gold); } #story.quest dl div { grid-template-columns: 90px 1fr; padding: 12px 0; }
+body:has(#overlay:not([hidden]) #story) :is(#hud > :not(#hudSound), #stage > :not(canvas)) { visibility: hidden; }
+body:has(#overlay:not([hidden]) #story) #hud { z-index: 11; background: none; justify-content: end; }
+#hudSound { margin-left: auto; }
+@media (max-height: 760px) and (min-width: 700px) { .card:has(dl) { max-width: 600px; width: 600px; } .card dl div { grid-template-columns: 300px 1fr; } .card dl dt { white-space: nowrap; } }
+@media (max-height: 640px) and (min-width: 600px) { .card { padding-block: 12px; } .card dl div { padding-block: 5px; } .card h1, .card h2, .card p { margin-block: 4px; } }
+#hudHearts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#health { display: flex; align-items: center; gap: 8px; font: bold 15px var(--font-body); }
+#health div { position: relative; width: clamp(84px, 17vw, 220px); height: 18px; border: 2px solid #CFF8FF; border-radius: 10px; background: #071433; overflow: hidden; box-shadow: 0 0 12px #00E5FF66; }
+#health b, #health i { position: absolute; inset: 0 auto 0 0; background: #00E5FF; transition: width .35s ease-out; } #health i { background: #FFFFFF; transition: width .7s ease-in .35s; }
+#health.hit { animation: healthHit .5s; } #health.low div { animation: healthLow .8s infinite alternate; }
+@keyframes healthHit { 20% { transform: translateX(-7px) scale(1.12); } 50% { transform: translateX(6px) scale(1.12); } 80% { transform: translateX(-3px); } }
+@keyframes healthLow { to { box-shadow: 0 0 20px 4px #00E5FF; } }
+@media (max-width: 480px) { #health span { display: none; } }
+@media (prefers-reduced-motion: reduce) { #health.hit, #health.low div { animation: none; } }
+#health.heal { animation: healthHeal .9s; } @keyframes healthHeal { 30% { transform: scale(1.15); filter: drop-shadow(0 0 10px #FFD23F); } }
+#story.quest p { margin: 6px 0 18px; font-size: 24px; text-align: center; }
