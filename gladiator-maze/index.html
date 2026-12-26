@@ -507,7 +507,7 @@ function resetFight(){
   document.body.classList.remove('ride');
   mode='play';mt=0;ft=0;atk=null;next=null;hp=HP;safe=0;hurt=0;shake=0;met=false;sc.add(hero.root);hero.root.rotation.set(0,0,0);
   const[x,z]=arenaXZ(0,10.8),a=-exitDir*TAU/4;foe={x,z,yaw:a+Math.PI,hp:30,max:30,st:'idle',t:0,walk:0,speed:0,combo:0,wind:0,chop:0,block:0,dead:0,aim:0,flash:0,cool:.3,left:0};for(const b of shots)b.t=0;
-  const[X,Z]=arenaXZ(0,AD-5);dragon.position.set(X,0,Z);dragon.rotation.set(0,a+Math.PI,0);Object.assign(dr,{x:X,z:Z,yaw:a+Math.PI,wake:0,open:0,air:0,beat:0,roar:0,crouch:0,vy:0,go:0,w:0,nz:0,rub:0});
+  const[X,Z]=arenaXZ(0,AD-3.4);dragon.position.set(X,0,Z);dragon.rotation.set(0,a+Math.PI,0);Object.assign(dr,{x:X,z:Z,yaw:a+Math.PI,wake:0,open:0,air:0,beat:0,roar:0,crouch:0,vy:0,go:0,w:0,nz:0,rub:0});
   guard.root.visible=true;for(const m of mobs)if(m.hp>0){m.hp=m.K.hp;calm(m)}
 }
 let shown='';
@@ -698,7 +698,7 @@ function view(dt){
   jolt();cam.lookAt(me.x-Math.sin(camYaw)*fw+slide.x,up-lift*.5,me.z-Math.cos(camYaw)*fw+slide.z);
 }
 function scene(dt){
-  poseDragon();tag.visible=mode==='play'&&inArena(me.x,me.z);{const w=ease(dr.wake),[x,z]=arenaXZ(2.7*w,AD-5);tag.position.set(x,mix(4.9,4.7,w),z)} // beside the raised neck once awake
+  poseDragon();tag.visible=mode==='play'&&inArena(me.x,me.z);{const w=ease(dr.wake),[x,z]=arenaXZ(2.7*w,AD-3.4);tag.position.set(x,mix(4.9,4.7,w),z)} // beside the raised neck once awake
   const h=hero.root,run=clamp(me.speed/5,0,1);
   if(mode==='jump'){dragon.updateMatrixWorld(true);dr.seat.getWorldPosition(seat);const k=ease(mt/JT),b=Math.sin(k*Math.PI)*1.7*(meet?.side||1);h.position.set(mix(from.x,seat.x,k)+Math.cos(dr.yaw)*b,mix(from.y,seat.y-.82,k)+Math.sin(k*Math.PI)*2.2,mix(from.z,seat.z,k)-Math.sin(dr.yaw)*b);h.rotation.y=me.yaw+turn(dr.yaw-me.yaw)*k}
   else if(mode!=='fly'){h.position.set(me.x,me.y,me.z);h.rotation.y=me.yaw}
